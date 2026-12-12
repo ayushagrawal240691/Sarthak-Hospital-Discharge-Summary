@@ -1,0 +1,98 @@
+{
+  "_note": "MADE-UP PATIENT for testing and demos. Not a real person.",
+  "patient": {
+    "fields": {
+      "name": { "text": "Ramesh Kumar (sample)", "from": [1] },
+      "uhid": { "text": "SH-000123 / IP-4567", "from": [1] },
+      "ageSex": { "text": "46 y / Male", "from": [1] },
+      "wardBed": { "text": "Surgical Ward / 12", "from": [1] },
+      "admittedOn": { "text": "07/12/2026", "from": [1] },
+      "dischargedOn": { "text": "" },
+      "department": { "text": "Urology", "from": [1] },
+      "consultant": { "text": "Dr. Sample Consultant, MCh Urology", "from": [1, 6] },
+      "dischargeType": { "text": "Normal discharge" }
+    }
+  },
+  "diagnosis": {
+    "items": [
+      { "text": "Left lower ureteric calculus (9 mm) with mild left hydronephrosis", "from": [1, 5] },
+      { "text": "Urinary tract infection", "from": [4] }
+    ]
+  },
+  "complaints": {
+    "items": [
+      { "text": "Left flank pain radiating to groin × 3 days", "from": [1] },
+      { "text": "Burning micturition × 2 days", "from": [1] },
+      { "text": "Nausea, 2 episodes of vomiting", "from": [1] }
+    ]
+  },
+  "pastHistory": {
+    "items": [{ "text": "Hypertension for 4 years, on Tab Amlodipine 5 mg OD. No known drug allergies.", "from": [1] }]
+  },
+  "examination": {
+    "items": [
+      {
+        "text": "Conscious, oriented. Pulse 96/min, BP 140/90 mmHg, Temp 99.4 °F, SpO₂ 98% on room air. Left renal angle tenderness present. CVS, RS, CNS: no abnormality detected.",
+        "from": [1]
+      }
+    ]
+  },
+  "investigations": {
+    "rows": [
+      { "cells": { "test": "Haemoglobin", "result": "12.8 g/dL", "date": "07/12/2026", "remark": "Normal" }, "from": [3] },
+      { "cells": { "test": "Total leucocyte count", "result": "11,200 /cumm", "date": "07/12/2026", "remark": "High" }, "from": [3] },
+      { "cells": { "test": "Serum creatinine", "result": "1.4 mg/dL", "date": "07/12/2026", "remark": "High" }, "from": [3] },
+      { "cells": { "test": "Serum creatinine", "result": "1.1 mg/dL", "date": "09/12/2026", "remark": "Normal" }, "from": [7] },
+      { "cells": { "test": "Urine routine", "result": "Pus cells 15–20/hpf, RBC 8–10/hpf", "date": "07/12/2026", "remark": "Abnormal" }, "from": [4] },
+      { "cells": { "test": "USG KUB", "result": "9 mm calculus left lower ureter, mild left hydronephrosis", "date": "07/12/2026", "remark": "Abnormal" }, "from": [5] }
+    ]
+  },
+  "procedures": {
+    "items": [
+      { "text": "08/12/2026: Left ureteroscopic lithotripsy (laser) with DJ stenting under spinal anaesthesia. Uneventful.", "from": [6] }
+    ]
+  },
+  "course": {
+    "items": [
+      {
+        "text": "Admitted with left renal colic and UTI. Started on IV fluids, IV antibiotics and analgesics. Underwent left URSL with DJ stenting on 08/12/2026. Post-operative period uneventful; catheter removed on day 1, passing urine freely. Creatinine improved to 1.1 mg/dL. Afebrile and pain-free.",
+        "from": [6, 7]
+      }
+    ]
+  },
+  "condition": { "items": [{ "text": "" }] },
+  "medicines": {
+    "rows": [
+      { "cells": { "medicine": "Tab Cefixime", "dose": "200 mg", "when": "Twice daily", "duration": "5 days", "instructions": "After food" }, "from": [8] },
+      {
+        "cells": { "medicine": "Tab Tamsulosin", "dose": "0.4 mg", "when": "At night", "duration": "14 days", "instructions": "Till stent removal" },
+        "unsure": "The duration is handwritten and unclear.",
+        "from": [8]
+      },
+      { "cells": { "medicine": "Tab Paracetamol", "dose": "650 mg", "when": "If pain or fever (SOS)", "duration": "As needed", "instructions": "Max 3 a day" }, "from": [8] },
+      { "cells": { "medicine": "Tab Pantoprazole", "dose": "40 mg", "when": "Once daily", "duration": "5 days", "instructions": "Before breakfast" }, "from": [8] },
+      { "cells": { "medicine": "Tab Amlodipine", "dose": "5 mg", "when": "Once daily", "duration": "Continue", "instructions": "Regular BP medicine" }, "from": [1] }
+    ]
+  },
+  "advice": {
+    "items": [
+      { "text": "Drink 3 litres of water a day", "from": [8] },
+      { "text": "Avoid heavy lifting for 2 weeks", "from": [8] },
+      { "text": "DJ stent removal after 3 weeks: do not miss", "unsure": "Written as \"3 wks\" or \"5 wks\": please confirm.", "from": [8] }
+    ]
+  },
+  "followUp": {
+    "items": [
+      { "text": "17/12/2026, Urology OPD", "from": [8] },
+      { "text": "Bring: urine routine report", "from": [8] }
+    ]
+  },
+  "warningSigns": {
+    "items": [
+      { "text": "Fever above 100.4 °F" },
+      { "text": "Heavy blood or clots in urine" },
+      { "text": "Unable to pass urine" },
+      { "text": "Severe pain not relieved by medicine" }
+    ]
+  }
+}

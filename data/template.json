@@ -1,0 +1,57 @@
+{
+  "title": "Discharge Summary",
+  "sections": [
+    {
+      "id": "patient",
+      "title": "Patient details",
+      "kind": "fields",
+      "fields": [
+        { "id": "name", "label": "Patient", "required": true },
+        { "id": "uhid", "label": "UHID / IP No." },
+        { "id": "ageSex", "label": "Age / Sex", "required": true },
+        { "id": "wardBed", "label": "Ward / Bed" },
+        { "id": "admittedOn", "label": "Admitted", "required": true },
+        { "id": "dischargedOn", "label": "Discharged", "required": true },
+        { "id": "department", "label": "Department" },
+        { "id": "consultant", "label": "Consultant", "required": true },
+        { "id": "dischargeType", "label": "Discharge type" }
+      ]
+    },
+    { "id": "diagnosis", "title": "Final diagnosis", "kind": "list", "required": true },
+    { "id": "complaints", "title": "Chief complaints", "kind": "list", "half": true },
+    { "id": "pastHistory", "title": "Past history / allergies", "kind": "text", "half": true },
+    { "id": "examination", "title": "Examination on admission", "kind": "text" },
+    {
+      "id": "investigations",
+      "title": "Key investigations",
+      "kind": "table",
+      "columns": [
+        { "id": "test", "label": "Test" },
+        { "id": "result", "label": "Result" },
+        { "id": "date", "label": "Date" },
+        { "id": "remark", "label": "Remark" }
+      ]
+    },
+    { "id": "procedures", "title": "Procedures", "kind": "list" },
+    { "id": "course", "title": "Course in hospital", "kind": "text", "required": true },
+    { "id": "condition", "title": "Condition at discharge", "kind": "text", "required": true },
+    {
+      "id": "medicines",
+      "title": "Discharge medicines",
+      "kind": "table",
+      "required": true,
+      "columns": [
+        { "id": "medicine", "label": "Medicine" },
+        { "id": "dose", "label": "Dose" },
+        { "id": "when", "label": "When" },
+        { "id": "duration", "label": "For" },
+        { "id": "instructions", "label": "Instructions" }
+      ]
+    },
+    { "id": "advice", "title": "Advice", "kind": "list", "half": true },
+    { "id": "followUp", "title": "Follow-up", "kind": "list", "half": true },
+    { "id": "warningSigns", "title": "Come back immediately if", "kind": "list" }
+  ],
+  "signatures": ["Prepared by (Nurse)", "Checked by (Resident)", "Consultant signature"],
+  "footer": "Draft prepared with AI assistance from hospital records and checked by the treating team."
+}
