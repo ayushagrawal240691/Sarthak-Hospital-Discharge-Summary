@@ -25,8 +25,10 @@ jobs:
         with:
           deno-version: v2.x
       # If any test fails, stop here so broken code never goes live.
-      # --permit-no-files: there are no functions yet (they arrive in roadmap step 5).
-      - run: deno test --permit-no-files supabase/functions/
+      # Skipped while supabase/functions/ has no code yet (it arrives in roadmap step 5).
+      - name: Test
+        if: hashFiles('supabase/functions/**/*.ts') != ''
+        run: deno test --permit-no-files supabase/functions/
       - name: Deploy
         if: env.SUPABASE_ACCESS_TOKEN != '' && hashFiles('supabase/functions/*/index.ts') != ''
         # Deploys every function. --no-verify-jwt: there is no sign-in; they check the staff code themselves.
