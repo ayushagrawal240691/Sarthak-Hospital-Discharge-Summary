@@ -23,11 +23,22 @@ export interface SectionDef {
   half?: boolean
 }
 
+/** The details History lists and searches by. */
+export interface SummaryMeta {
+  patient_name: string
+  uhid: string
+  admitted_on: string
+  discharged_on: string
+  diagnosis: string
+}
+
 export interface Template {
   title: string
   sections: SectionDef[]
   signatures: string[]
   footer: string
+  /** Where each History detail comes from: "section" or "section.field". */
+  history: Record<keyof SummaryMeta, string>
 }
 
 /** One piece of text in the summary. */
@@ -62,6 +73,11 @@ export type DraftSource = 'sample' | 'manual' | 'ai'
 export interface Draft {
   summary: Summary
   source: DraftSource
+  /** Made on this phone when the draft starts, to tell drafts apart before they're saved. */
+  localKey: string
+  /** The History id, once saved. */
+  id?: string
+  status: 'draft' | 'printed'
 }
 
 export interface Hospital {

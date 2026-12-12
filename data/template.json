@@ -52,6 +52,13 @@
     { "id": "followUp", "title": "Follow-up", "kind": "list", "half": true },
     { "id": "warningSigns", "title": "Come back immediately if", "kind": "list" }
   ],
-  "signatures": ["Prepared by (Nurse)", "Checked by (Resident)", "Consultant signature"],
+  "history": {
+    "patient_name": "patient.name",
+    "uhid": "patient.uhid",
+    "admitted_on": "patient.admittedOn",
+    "discharged_on": "patient.dischargedOn",
+    "diagnosis": "diagnosis"
+  },
+  "signatures":["Prepared by (Nurse)", "Checked by (Resident)", "Consultant signature"],
   "footer": "Draft prepared with AI assistance from hospital records and checked by the treating team."
 }

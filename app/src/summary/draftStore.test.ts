@@ -1,18 +1,28 @@
 import { describe, expect, it } from 'vitest'
 import { template } from './config'
-import { loadDraft, saveDraft } from './draftStore'
+import { loadDraft, makeDraft, saveDraft } from './draftStore'
 import { emptySummary } from './summary'
 
 describe('draft kept in the browser tab', () => {
   it('comes back the same after a reload', () => {
-    const draft = { summary: emptySummary(template), source: 'manual' as const }
+    const draft = makeDraft(emptySummary(template), 'manual')
     draft.summary.course.items = [{ text: 'Recovered well.' }]
     saveDraft(draft)
     expect(loadDraft(template)).toEqual(draft)
   })
 
+  it('remembers the History id and printed status', () => {
+    const draft = makeDraft(emptySummary(template), 'ai', { id: 'abc-123', status: 'printed' })
+    saveDraft(draft)
+    expect(loadDraft(template)).toMatchObject({ id: 'abc-123', status: 'printed', localKey: draft.localKey })
+  })
+
+  it('gives every new draft its own key', () => {
+    expect(makeDraft(emptySummary(template), 'ai').localKey).not.toBe(makeDraft(emptySummary(template), 'ai').localKey)
+  })
+
   it('is gone after clearing', () => {
-    saveDraft({ summary: emptySummary(template), source: 'sample' })
+    saveDraft(makeDraft(emptySummary(template), 'sample'))
     saveDraft(null)
     expect(loadDraft(template)).toBeNull()
   })
@@ -30,7 +40,7 @@ describe('draft kept in the browser tab', () => {
       setItem: () => { throw new Error('blocked') },
       removeItem: () => { throw new Error('blocked') },
     } as unknown as Storage
-    expect(() => saveDraft({ summary: emptySummary(template), source: 'ai' }, blocked)).not.toThrow()
+    expect(() => saveDraft(makeDraft(emptySummary(template), 'ai'), blocked)).not.toThrow()
     expect(loadDraft(template, blocked)).toBeNull()
   })
 })

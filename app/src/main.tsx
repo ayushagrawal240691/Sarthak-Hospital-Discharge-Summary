@@ -2,9 +2,20 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App'
+import type { Api } from './cloud/api'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
-)
+async function start() {
+  let cloud: Api | undefined
+  // Only with `npm run dev` on your computer: ?fakecloud uses a pretend database (codes NURSE42,
+  // ADMIN99). import.meta.env.DEV is false in the built app, so this is left out of it entirely.
+  if (import.meta.env.DEV && new URLSearchParams(location.search).has('fakecloud')) {
+    cloud = (await import('./cloud/fakeCloud')).makeFakeCloud().api
+  }
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App {...(cloud ? { cloud } : {})} />
+    </StrictMode>,
+  )
+}
+
+void start()

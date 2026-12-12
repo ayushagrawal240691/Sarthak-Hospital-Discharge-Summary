@@ -1,4 +1,4 @@
-import type { Item, Row, SectionData, SectionDef, Summary, Template } from './types'
+import type { Item, Row, SectionData, SectionDef, Summary, SummaryMeta, Template } from './types'
 
 /** Longest text kept in one box, so a bad answer can't flood the page. */
 export const MAX_TEXT = 1500
@@ -166,6 +166,38 @@ export function markChecked(data: SectionData): SectionData {
     items: data.items?.map(strip),
     rows: data.rows?.map(strip),
   }
+}
+
+/** Text at "section" or "section.field", for History. Lists and tables are joined with "; ". */
+export function textAt(t: Template, s: Summary, path: string): string {
+  const [sectionId, fieldId] = path.split('.')
+  const def = t.sections.find((d) => d.id === sectionId)
+  const data = s[sectionId]
+  if (!def || !data) return ''
+  if (fieldId) return data.fields?.[fieldId]?.text ?? ''
+  if (def.kind === 'table') {
+    const first = def.columns?.[0]?.id
+    return (data.rows ?? []).map((r) => (first ? r.cells[first] : '')).filter(Boolean).join('; ')
+  }
+  if (def.kind === 'fields') return ''
+  return (data.items ?? []).map((i) => i.text).filter(Boolean).join('; ')
+}
+
+/** The details History lists and searches by. */
+export function summaryMeta(t: Template, s: Summary): SummaryMeta {
+  const get = (k: keyof SummaryMeta) => textAt(t, s, t.history[k]).slice(0, 200)
+  return {
+    patient_name: get('patient_name'),
+    uhid: get('uhid'),
+    admitted_on: get('admitted_on'),
+    discharged_on: get('discharged_on'),
+    diagnosis: get('diagnosis'),
+  }
+}
+
+/** True when nothing at all has been written yet (an untouched hand-filled form). */
+export function isSummaryEmpty(t: Template, s: Summary): boolean {
+  return t.sections.every((def) => isSectionEmpty(def, s[def.id] ?? emptySection(def)))
 }
 
 /** Remarks like "High" or "Abnormal" are printed in red. */

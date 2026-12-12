@@ -6,9 +6,12 @@ import {
   findIssues,
   isAbnormalRemark,
   isSectionEmpty,
+  isSummaryEmpty,
   markChecked,
   normalizeSummary,
   sectionSources,
+  summaryMeta,
+  textAt,
 } from './summary'
 import type { Template } from './types'
 
@@ -46,6 +49,7 @@ describe('normalizeSummary', () => {
     title: 'T',
     signatures: [],
     footer: '',
+    history: { patient_name: 'p.name', uhid: 'p.name', admitted_on: 'p.name', discharged_on: 'p.name', diagnosis: 'dx' },
     sections: [
       { id: 'p', title: 'P', kind: 'fields', fields: [{ id: 'name', label: 'Name', required: true }] },
       { id: 'dx', title: 'Dx', kind: 'list' },
@@ -126,5 +130,38 @@ describe('section helpers', () => {
     expect(isAbnormalRemark(' abnormal')).toBe(true)
     expect(isAbnormalRemark('Normal')).toBe(false)
     expect(isAbnormalRemark('Highway')).toBe(false)
+  })
+})
+
+describe('History details', () => {
+  it('come from the boxes named in the template', () => {
+    const s = normalizeSummary(template, sampleSummaryRaw)
+    expect(summaryMeta(template, s)).toEqual({
+      patient_name: 'Ramesh Kumar (sample)',
+      uhid: 'SH-000123 / IP-4567',
+      admitted_on: '07/12/2026',
+      discharged_on: '',
+      diagnosis: 'Left lower ureteric calculus (9 mm) with mild left hydronephrosis; Urinary tract infection',
+    })
+  })
+
+  it('handle missing sections and tables', () => {
+    const s = normalizeSummary(template, sampleSummaryRaw)
+    expect(textAt(template, s, 'nothere.name')).toBe('')
+    expect(textAt(template, s, 'medicines')).toMatch(/^Tab Cefixime; Tab Tamsulosin/)
+  })
+
+  it('every template path points to a real section', () => {
+    for (const path of Object.values(template.history)) {
+      const [sec, field] = path.split('.')
+      const def = template.sections.find((d) => d.id === sec)
+      expect(def, path).toBeTruthy()
+      if (field) expect(def?.fields?.some((f) => f.id === field), path).toBe(true)
+    }
+  })
+
+  it('an untouched form counts as empty', () => {
+    expect(isSummaryEmpty(template, emptySummary(template))).toBe(true)
+    expect(isSummaryEmpty(template, normalizeSummary(template, sampleSummaryRaw))).toBe(false)
   })
 })

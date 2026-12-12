@@ -4,5 +4,9 @@ import { afterEach } from 'vitest'
 
 afterEach(() => {
   cleanup()
-  sessionStorage.clear()
+  // Database tests run in plain Node, where there is no browser storage.
+  if (typeof window !== 'undefined') {
+    window.sessionStorage.clear()
+    window.localStorage.clear()
+  }
 })
