@@ -1,0 +1,8 @@
+# Dependencies and build output
+node_modules/
+dist/
+# Local secrets and private files: never commit
+.env
+.env.*
+data/private/
+supabase/.temp/

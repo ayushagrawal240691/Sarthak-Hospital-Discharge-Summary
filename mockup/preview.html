@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sarthak Discharge: preview (sample data)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --teal:#027E92; --teal-dark:#006575; --teal-soft:#E8F6F7;
+    --maroon:#7E1515; --orange:#E8731A;
+    --ink:#1d2b30; --muted:#5d6f75; --line:#dbe6e8; --bg:#f3f6f7;
+    --warn-bg:#FFF4CC; --warn:#8a6500; --need-bg:#fde8e8; --need:#a32020;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Figtree,system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+  header.page{padding:28px 32px 8px;max-width:1280px;margin:0 auto}
+  header.page h1{margin:0;font-size:26px;color:var(--teal-dark)}
+  header.page p{margin:6px 0 0;color:var(--muted);max-width:820px;line-height:1.5}
+  .tag{display:inline-block;background:var(--maroon);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:4px;vertical-align:middle;margin-left:8px}
+  .row{display:flex;gap:28px;flex-wrap:wrap;padding:20px 32px 8px;max-width:1280px;margin:0 auto;align-items:flex-start}
+  .step{flex:0 0 auto}
+  .step h2{font-size:14px;margin:0 0 10px;color:var(--muted);font-weight:600}
+  .step h2 b{color:var(--teal-dark);margin-right:6px}
+
+  /* phone frame */
+  .phone{width:340px;height:700px;background:#fff;border-radius:34px;border:10px solid #1b1f22;box-shadow:0 12px 30px rgba(0,0,0,.15);overflow:hidden;display:flex;flex-direction:column;position:relative}
+  .appbar{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:3px solid var(--orange);background:#fff}
+  .logo{height:32px;width:auto}
+  .logo-fallback{display:none;font-weight:800;color:var(--orange);font-size:18px;letter-spacing:.04em}
+  .appbar .sub{margin-left:auto;font-size:11px;color:var(--muted);text-align:right;line-height:1.2}
+  .screen{flex:1;overflow:hidden;padding:14px;display:flex;flex-direction:column;gap:12px;background:var(--bg)}
+  .title{font-size:19px;font-weight:700;color:var(--teal-dark);margin:2px 0 0}
+  .hint{font-size:13px;color:var(--muted);margin:0;line-height:1.4}
+
+  .bigbtn{display:flex;align-items:center;justify-content:center;gap:10px;background:var(--teal);color:#fff;border:none;border-radius:18px;padding:18px;font:700 20px Figtree,system-ui,sans-serif;box-shadow:0 6px 14px rgba(2,126,146,.3)}
+  .bigbtn svg{width:30px;height:30px}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .thumb{aspect-ratio:1/1.12;border-radius:10px;background:#fff;border:1px solid var(--line);position:relative;padding:8px 6px;overflow:hidden;display:flex;flex-direction:column;gap:4px}
+  .thumb i{display:block;height:4px;border-radius:2px;background:#cfdadd}
+  .thumb i.s{width:60%} .thumb i.m{width:80%}
+  .thumb .lbl{position:absolute;left:0;right:0;bottom:0;background:rgba(0,101,117,.88);color:#fff;font-size:10px;font-weight:600;padding:3px 5px}
+  .thumb .num{position:absolute;top:4px;right:4px;background:var(--orange);color:#fff;font-size:10px;font-weight:700;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center}
+  .thumb.add{border:2px dashed var(--teal);display:grid;place-items:center;color:var(--teal);font-weight:700;font-size:28px;background:var(--teal-soft)}
+  .count{font-size:13px;font-weight:600;color:var(--teal-dark)}
+  .gobtn{margin-top:auto;background:var(--maroon);color:#fff;border:none;border-radius:14px;padding:16px;font:700 18px Figtree,system-ui,sans-serif}
+  .link{font-size:13px;color:var(--teal-dark);text-align:center;text-decoration:underline}
+
+  /* waiting */
+  .wait{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center}
+  .ring{width:120px;height:120px;border-radius:50%;border:10px solid var(--teal-soft);border-top-color:var(--teal);display:grid;place-items:center;font:800 30px Figtree,system-ui,sans-serif;color:var(--teal-dark)}
+  .steps{list-style:none;padding:0;margin:0;font-size:14px;text-align:left;width:100%;background:#fff;border-radius:12px;border:1px solid var(--line)}
+  .steps li{padding:10px 14px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center}
+  .steps li:last-child{border-bottom:none}
+  .dot{width:18px;height:18px;border-radius:50%;flex:0 0 18px;display:grid;place-items:center;font-size:11px;color:#fff}
+  .done .dot{background:#2e9b5b} .now .dot{background:var(--orange)} .todo .dot{background:#c7d3d6}
+  .now{font-weight:700}
+  .cancel{background:#fff;border:2px solid var(--maroon);color:var(--maroon);border-radius:12px;padding:12px 30px;font:700 16px Figtree,system-ui,sans-serif}
+
+  /* draft on phone */
+  .card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+  .card h3{margin:0 0 6px;font-size:13px;color:var(--teal-dark);text-transform:uppercase;letter-spacing:.04em}
+  .card p{margin:0;font-size:13px;line-height:1.45}
+  .flag{background:var(--warn-bg);border-left:4px solid #e0b400;padding:4px 8px;border-radius:4px;margin-top:6px;font-size:12px}
+  .flag b{color:var(--warn)}
+  .need{background:var(--need-bg);border-left:4px solid var(--need);padding:4px 8px;border-radius:4px;font-size:12px;color:var(--need);font-weight:600}
+  .src{font-size:11px;color:var(--muted)}
+  .banner{background:var(--teal-soft);color:var(--teal-dark);font-size:12px;padding:8px 10px;border-radius:10px;font-weight:600}
+  .bar{display:flex;gap:8px;padding:10px 14px;background:#fff;border-top:1px solid var(--line)}
+  .bar button{flex:1;border-radius:10px;padding:12px;font:700 14px Figtree,system-ui,sans-serif;border:2px solid var(--teal);background:#fff;color:var(--teal-dark)}
+  .bar button.p{background:var(--teal);color:#fff}
+
+  /* A4 */
+  .a4wrap{padding:8px 32px 48px;max-width:1280px;margin:0 auto}
+  .a4wrap h2{font-size:14px;color:var(--muted);font-weight:600;margin:16px 0 10px}
+  .a4wrap h2 b{color:var(--teal-dark);margin-right:6px}
+  .a4{width:794px;min-height:1123px;background:#fff;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:36px 44px;font-size:12.5px;line-height:1.45;position:relative}
+  .lh{display:flex;align-items:center;gap:18px;padding-bottom:10px;border-bottom:3px solid var(--orange)}
+  .lh img{height:58px}
+  .lh .who{margin-left:auto;text-align:right;font-size:11px;color:var(--muted)}
+  .lh .who b{display:block;color:var(--maroon);font-size:13px}
+  .doc-title{text-align:center;font-size:17px;font-weight:800;letter-spacing:.12em;color:#fff;background:var(--teal-dark);margin:12px 0;padding:6px;border-radius:4px}
+  table{border-collapse:collapse;width:100%}
+  .pt td{border:1px solid var(--line);padding:4px 7px;vertical-align:top}
+  .pt td.k{background:var(--teal-soft);font-weight:700;color:var(--teal-dark);width:16%;white-space:nowrap}
+  .sec{margin-top:12px}
+  .sec h4{margin:0 0 4px;font-size:12px;color:var(--maroon);text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid var(--line);padding-bottom:2px}
+  .sec ul{margin:2px 0;padding-left:18px}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 24px}
+  .inv th,.inv td,.med th,.med td{border:1px solid var(--line);padding:3px 6px;text-align:left}
+  .inv th,.med th{background:var(--teal-soft);color:var(--teal-dark);font-size:11px}
+  .hi{color:var(--need);font-weight:700}
+  .chk{background:var(--warn-bg)}
+  .blank{color:var(--need);font-weight:600}
+  .sign{display:flex;justify-content:space-between;margin-top:34px;font-size:11.5px}
+  .sign div{width:30%;border-top:1px solid #888;padding-top:4px;text-align:center}
+  .foot{position:absolute;left:44px;right:44px;bottom:24px;font-size:10px;color:var(--muted);display:flex;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
+  .wm{position:absolute;top:44%;left:0;right:0;text-align:center;font-size:92px;font-weight:800;color:rgba(126,21,21,.06);transform:rotate(-24deg);pointer-events:none}
+  .legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:10px;flex-wrap:wrap}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+</style>
+</head>
+<body>
+
+<header class="page">
+  <h1>Sarthak Discharge: how it would look <span class="tag">SAMPLE DATA</span></h1>
+  <p>A preview for discussion, not the working app. The patient, the results and the consultant are made up.
+  The colours, font and logo come from the hospital's website. The template is a standard discharge summary
+  format, to be replaced with the hospital's real one.</p>
+</header>
+
+<div class="row">
+
+  <!-- 1. HOME / CAPTURE -->
+  <section class="step">
+    <h2><b>1</b>Take photos of the papers</h2>
+    <div class="phone">
+      <div class="appbar">
+        <img class="logo" src="https://image1.jdomni.in/storeLogo/20112020/06/14/52/29EA6363551CD6B59E9926150D_1605889980917.png?output-format=webp" alt="Sarthak Hospital" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <span class="logo-fallback">SARTHAK</span>
+        <div class="sub">Discharge<br>Summary</div>
+      </div>
+      <div class="screen">
+        <div>
+          <p class="title">New discharge</p>
+          <p class="hint">Photograph every prescription, report and case sheet from the stay. One page per photo.</p>
+        </div>
+        <button class="bigbtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          Take photo
+        </button>
+        <div class="count">9 photos · tap one to check, retake or delete</div>
+        <div class="grid">
+          <div class="thumb"><span class="num">1</span><i></i><i class="m"></i><i class="s"></i><i></i><i class="m"></i><span class="lbl">Case sheet</span></div>
+          <div class="thumb"><span class="num">2</span><i class="m"></i><i></i><i class="s"></i><i class="m"></i><span class="lbl">Prescription</span></div>
+          <div class="thumb"><span class="num">3</span><i></i><i></i><i class="s"></i><i></i><i class="s"></i><span class="lbl">Blood report</span></div>
+          <div class="thumb"><span class="num">4</span><i class="s"></i><i></i><i class="m"></i><i></i><span class="lbl">Urine report</span></div>
+          <div class="thumb"><span class="num">5</span><i></i><i class="m"></i><i></i><i class="s"></i><span class="lbl">USG KUB</span></div>
+          <div class="thumb"><span class="num">6</span><i class="m"></i><i class="s"></i><i></i><i class="m"></i><span class="lbl">OT notes</span></div>
+          <div class="thumb"><span class="num">7</span><i></i><i class="s"></i><i class="m"></i><span class="lbl">Drug chart</span></div>
+          <div class="thumb"><span class="num">8</span><i class="m"></i><i></i><i class="s"></i><span class="lbl">Prescription</span></div>
+          <div class="thumb add">+</div>
+        </div>
+        <button class="gobtn">Go ahead →</button>
+        <div class="link">No AI right now? Fill the form by hand</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. WAITING -->
+  <section class="step">
+    <h2><b>2</b>The AI reads and writes</h2>
+    <div class="phone">
+      <div class="appbar">
+        <img class="logo" src="https://image1.jdomni.in/storeLogo/20112020/06/14/52/29EA6363551CD6B59E9926150D_1605889980917.png?output-format=webp" alt="Sarthak Hospital" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <span class="logo-fallback">SARTHAK</span>
+        <div class="sub">Discharge<br>Summary</div>
+      </div>
+      <div class="screen">
+        <div class="wait">
+          <div class="ring">24s</div>
+          <p class="title" style="margin:0">Reading the papers…</p>
+          <p class="hint">Usually under a minute. You can keep the phone down.</p>
+          <ul class="steps">
+            <li class="done"><span class="dot">✓</span>Photos 1–4 read</li>
+            <li class="now"><span class="dot">•</span>Reading photos 5–8</li>
+            <li class="todo"><span class="dot"></span>Reading photo 9</li>
+            <li class="todo"><span class="dot"></span>Writing the summary</li>
+          </ul>
+          <button class="cancel">Cancel</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. DRAFT -->
+  <section class="step">
+    <h2><b>3</b>Check and correct the draft</h2>
+    <div class="phone">
+      <div class="appbar">
+        <img class="logo" src="https://image1.jdomni.in/storeLogo/20112020/06/14/52/29EA6363551CD6B59E9926150D_1605889980917.png?output-format=webp" alt="Sarthak Hospital" onerror="this.style.display='none';this.nextElementSibling.style.display='block'">
+        <span class="logo-fallback">SARTHAK</span>
+        <div class="sub">Draft · not<br>yet checked</div>
+      </div>
+      <div class="screen">
+        <div class="banner">2 items to check · 1 box to fill · tap any section to edit</div>
+        <div class="card">
+          <h3>Diagnosis</h3>
+          <p>Left lower ureteric calculus (9 mm) with mild hydronephrosis</p>
+          <div class="src">From photos 1, 5</div>
+        </div>
+        <div class="card">
+          <h3>Procedure</h3>
+          <p>Left URSL with laser lithotripsy + DJ stenting, under spinal anaesthesia, 08/12/2026</p>
+          <div class="src">From photo 6</div>
+        </div>
+        <div class="card">
+          <h3>Discharge medicines</h3>
+          <p>Tab Cefixime 200 mg · twice daily · 5 days<br>Tab Tamsulosin 0.4 mg · at night · <u>14 days</u></p>
+          <div class="flag"><b>Check this:</b> duration of Tamsulosin is handwritten and unclear (photo 8).</div>
+        </div>
+        <div class="card">
+          <h3>Condition at discharge</h3>
+          <div class="need">Not found in the papers: please fill in</div>
+        </div>
+      </div>
+      <div class="bar"><button>New patient</button><button class="p">Print / PDF</button></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- 4. A4 -->
+<div class="a4wrap">
+  <h2><b>4</b>The printed summary (A4 · Print or Save as PDF)</h2>
+  <div class="legend">
+    <span><i class="sw" style="background:var(--warn-bg);border:1px solid #e0b400"></i>Yellow = AI not sure, check it (only on screen, not printed)</span>
+    <span><i class="sw" style="background:var(--need-bg);border:1px solid var(--need)"></i>Red = must be filled in by staff</span>
+  </div>
+  <div class="a4">
+    <div class="wm">SAMPLE</div>
+    <div class="lh">
+      <img src="https://image1.jdomni.in/storeLogo/20112020/06/14/52/29EA6363551CD6B59E9926150D_1605889980917.png?output-format=webp" alt="Sarthak Hospital" onerror="this.outerHTML='<b style=\"font-size:26px;color:var(--orange);letter-spacing:.06em\">SARTHAK HOSPITAL</b>'">
+      <div class="who"><b>Sarthak Hospital</b>Satna, Madhya Pradesh<br>[Phone · email · full address · registration no.]<br>added from settings, not stored in the code</div>
+    </div>
+
+    <div class="doc-title">DISCHARGE SUMMARY</div>
+
+    <table class="pt">
+      <tr><td class="k">Patient</td><td>Ramesh Kumar (sample)</td><td class="k">UHID / IP No.</td><td>SH-000123 / IP-4567</td></tr>
+      <tr><td class="k">Age / Sex</td><td>46 y / Male</td><td class="k">Ward / Bed</td><td>Surgical Ward / 12</td></tr>
+      <tr><td class="k">Admitted</td><td>07/12/2026</td><td class="k">Discharged</td><td>10/12/2026</td></tr>
+      <tr><td class="k">Department</td><td>Urology</td><td class="k">Consultant</td><td>Dr. Sample Consultant, MCh Urology</td></tr>
+      <tr><td class="k">Discharge type</td><td colspan="3">Normal discharge</td></tr>
+    </table>
+
+    <div class="sec"><h4>Final diagnosis</h4>
+      <ul><li>Left lower ureteric calculus (9 mm) with mild left hydronephrosis</li><li>Urinary tract infection</li></ul>
+    </div>
+
+    <div class="grid2">
+      <div class="sec"><h4>Chief complaints</h4>
+        <ul><li>Left flank pain radiating to groin × 3 days</li><li>Burning micturition × 2 days</li><li>Nausea, 2 episodes of vomiting</li></ul>
+      </div>
+      <div class="sec"><h4>Past history / allergies</h4>
+        <p style="margin:0">Hypertension for 4 years, on Tab Amlodipine 5 mg OD. No known drug allergies.</p>
+      </div>
+    </div>
+
+    <div class="sec"><h4>Examination on admission</h4>
+      <p style="margin:0">Conscious, oriented. Pulse 96/min, BP 140/90 mmHg, Temp 99.4 °F, SpO₂ 98% on room air. Left renal angle tenderness present. CVS, RS, CNS: no abnormality detected.</p>
+    </div>
+
+    <div class="sec"><h4>Key investigations</h4>
+      <table class="inv">
+        <tr><th style="width:24%">Test</th><th style="width:38%">Result</th><th>Date</th><th>Remark</th></tr>
+        <tr><td>Haemoglobin</td><td>12.8 g/dL</td><td>07/12/2026</td><td>Normal</td></tr>
+        <tr><td>Total leucocyte count</td><td class="hi">11,200 /cumm</td><td>07/12/2026</td><td class="hi">High</td></tr>
+        <tr><td>Serum creatinine</td><td class="hi">1.4 mg/dL</td><td>07/12/2026</td><td class="hi">High</td></tr>
+        <tr><td>Serum creatinine</td><td>1.1 mg/dL</td><td>09/12/2026</td><td>Normal</td></tr>
+        <tr><td>Urine routine</td><td>Pus cells 15–20/hpf, RBC 8–10/hpf</td><td>07/12/2026</td><td class="hi">Abnormal</td></tr>
+        <tr><td>USG KUB</td><td>9 mm calculus left lower ureter, mild left hydronephrosis</td><td>07/12/2026</td><td>Abnormal</td></tr>
+      </table>
+    </div>
+
+    <div class="sec"><h4>Procedure</h4>
+      <p style="margin:0">08/12/2026: Left ureteroscopic lithotripsy (laser) with DJ stenting under spinal anaesthesia. Uneventful.</p>
+    </div>
+
+    <div class="sec"><h4>Course in hospital</h4>
+      <p style="margin:0">Admitted with left renal colic and UTI. Started on IV fluids, IV antibiotics and analgesics. Underwent left URSL with DJ stenting on 08/12/2026. Post-operative period uneventful; catheter removed on day 1, passing urine freely. Creatinine improved to 1.1 mg/dL. Afebrile and pain-free at discharge.</p>
+    </div>
+
+    <div class="sec"><h4>Condition at discharge</h4>
+      <p style="margin:0" class="blank">[To be filled by staff]</p>
+    </div>
+
+    <div class="sec"><h4>Discharge medicines</h4>
+      <table class="med">
+        <tr><th>Medicine</th><th>Dose</th><th>When</th><th>For</th><th>Instructions</th></tr>
+        <tr><td>Tab Cefixime</td><td>200 mg</td><td>Twice daily</td><td>5 days</td><td>After food</td></tr>
+        <tr><td>Tab Tamsulosin</td><td>0.4 mg</td><td>At night</td><td class="chk">14 days</td><td>Till stent removal</td></tr>
+        <tr><td>Tab Paracetamol</td><td>650 mg</td><td>If pain/fever (SOS)</td><td>As needed</td><td>Max 3 a day</td></tr>
+        <tr><td>Tab Pantoprazole</td><td>40 mg</td><td>Once daily</td><td>5 days</td><td>Before breakfast</td></tr>
+        <tr><td>Tab Amlodipine</td><td>5 mg</td><td>Once daily</td><td>Continue</td><td>Regular BP medicine</td></tr>
+      </table>
+    </div>
+
+    <div class="grid2">
+      <div class="sec"><h4>Advice</h4>
+        <ul><li>Drink 3 litres of water a day</li><li>Avoid heavy lifting for 2 weeks</li><li>DJ stent to be removed after 3 weeks: do not miss</li></ul>
+      </div>
+      <div class="sec"><h4>Follow-up</h4>
+        <ul><li>17/12/2026, Urology OPD</li><li>Bring: urine routine report</li></ul>
+      </div>
+    </div>
+
+    <div class="sec"><h4>Come back immediately if</h4>
+      <p style="margin:0">Fever above 100.4 °F · heavy blood or clots in urine · unable to pass urine · severe pain not relieved by medicine</p>
+    </div>
+
+    <div class="sign"><div>Prepared by (Nurse)</div><div>Checked by (Resident)</div><div>Consultant signature</div></div>
+
+    <div class="foot"><span>Draft prepared with AI assistance from hospital records and checked by the treating team.</span><span>Page 1 of 1</span></div>
+  </div>
+</div>
+
+</body>
+</html>

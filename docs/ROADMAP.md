@@ -1,0 +1,80 @@
+# Roadmap
+
+Each step is small, tested, and made live before the next one starts.
+
+## 1. Plan ← we are here
+- Agree on the screens (README), the data (`DATA_MODEL.md`) and this order.
+- Preview of the look and the sample template: `mockup/preview.html` (made-up patient).
+
+## 2. App with sample data
+- React + TypeScript + Vite in `app/`, in Sarthak Hospital's colours and logo.
+- Take photos (camera button), preview grid, retake/delete, shrink each photo on the phone.
+- Draft summary screen filled from a **made-up** patient, editable, with "Check this" highlights.
+- A4 print layout (Print / Save as PDF).
+- Tests (Vitest) and lint (oxlint).
+
+## 3. Go live
+- GitHub repository + GitHub Pages, deployed by GitHub Actions after the tests pass.
+- Still sample data only: nothing real is sent anywhere yet.
+
+## 4. Staff code and daily limit
+- Supabase project (region Mumbai). Run `supabase/schema.sql` (the `ai_usage` table and
+  `claim_ai_use` function). Save the `STAFF_CODE` secret.
+- Code entry screen in the app.
+- Guide for you: `docs/SETUP.md`.
+
+## 5. AI step 1: reading the photos
+- Choose the AI service, after checking on its official pages: (a) it really is free, (b) its
+  vision model reads printed and handwritten Indian medical papers well enough, (c) its terms say
+  it does **not** keep or train on what we send. Write the choice and reasons in `docs/AI_SETUP.md`.
+- `read-documents` server function: shared checks (allowed web addresses, staff code, input
+  checks, daily limit), then the vision model, then friendly error messages.
+- Test with made-up photos of sample papers; you test with real papers on your phone.
+
+## 6. AI step 2: writing the summary
+- `write-summary` server function, reusing the same shared code and limit.
+- The prompt: never invent medicines, doses or results; mark anything unclear; prefer the latest
+  date when papers disagree; use the hospital's section order.
+- Server-side tidying (cap lengths, drop unknown values, sort investigations by date), with tests.
+
+## 7. Real template
+- When your cousin sends the hospital's real discharge summary format, replace
+  `data/template.json` and the print layout to match it.
+
+## 8. Polish from real use
+- Ideas for later, only if wanted: Hindi advice section for patients, share the PDF on WhatsApp,
+  a "photo too blurry" warning before sending, more than one staff code (e.g. per ward).
+
+## Open questions for your cousin / the hospital
+- Is the hospital OK with its name and logo in the app? A clear logo file from them would look
+  better than the one on the website.
+- The full hospital address and registration number for the letterhead (the website doesn't show
+  the street address).
+- Patient papers will be sent to an outside AI service. The hospital should agree to this. Under
+  India's data protection law (DPDP Act) health data needs care, which is why we pick a service
+  that doesn't keep data, store nothing ourselves, and always have a doctor check the result.
+
+## What "free" really means (checked December 2026)
+Free AI services exist, but with daily limits, and they change often:
+- **Groq** (free plan, open-source models only): about 1,000 requests a day. Need to confirm
+  which of its free models accept photos.
+- **OpenRouter** free models: some accept photos (e.g. NVIDIA Nemotron VL models), but only
+  about 50 requests a day until $10 of credit has been bought once, then about 1,000.
+- **Google Gemini** free tier: not open source, and its free tier may use what we send to improve
+  Google's products, so **not suitable** for patient papers.
+
+## Small model (SLM) or large model (LLM)? Decision: mid-to-large open model first
+- A small model (roughly 2–12 billion "parameters", the numbers that hold what a model learned)
+  is faster and could even run on a hospital computer. But small models read doctors' handwriting
+  worse and are more likely to fill gaps with made-up details, and a wrong dose on a discharge
+  paper is dangerous.
+- On the free hosted services, bigger open models cost the same (nothing), so a small model saves
+  no money there. Its only real advantage would be running on the hospital's own computer, so
+  patient papers never leave the building.
+- So: start with the most accurate free open model for reading photos. In step 5, test a small
+  model on the same made-up papers too. If it is just as accurate, use it. If the hospital later
+  wants everything kept in-house, a small model on a local computer is the path for that.
+
+At about 3–4 requests per patient (photos read in batches of 4, then one summary), 1,000 requests
+a day is roughly 250 discharges a day: more than enough. These figures come from comparison blogs,
+not the official pages, so step 5 confirms them first.
