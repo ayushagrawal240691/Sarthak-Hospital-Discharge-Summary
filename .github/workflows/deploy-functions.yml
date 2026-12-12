@@ -1,0 +1,36 @@
+# Puts the server code in supabase/functions/ (reading photos and writing summaries with AI) on
+# Supabase, whenever it changes on main. It needs one GitHub secret, SUPABASE_ACCESS_TOKEN
+# (see docs/SETUP.md); without it, this only runs the tests.
+name: Deploy Supabase functions
+
+on:
+  push:
+    branches: [main]
+    paths: ['supabase/functions/**', '.github/workflows/deploy-functions.yml']
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      # The project's id, from its URL (public, like the URL itself).
+      PROJECT_REF: wucmnhkjhjblbqndngbr
+    steps:
+      - uses: actions/checkout@v5
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      # If any test fails, stop here so broken code never goes live.
+      # --permit-no-files: there are no functions yet (they arrive in roadmap step 5).
+      - run: deno test --permit-no-files supabase/functions/
+      - name: Deploy
+        if: env.SUPABASE_ACCESS_TOKEN != '' && hashFiles('supabase/functions/*/index.ts') != ''
+        # Deploys every function. --no-verify-jwt: there is no sign-in; they check the staff code themselves.
+        run: npx --yes supabase@2.122.1 functions deploy --project-ref "$PROJECT_REF" --no-verify-jwt
+      - name: Not deployed
+        if: env.SUPABASE_ACCESS_TOKEN == '' || hashFiles('supabase/functions/*/index.ts') == ''
+        run: echo "::notice::Nothing deployed. Either there are no functions yet, or the SUPABASE_ACCESS_TOKEN secret isn't set (docs/SETUP.md)."

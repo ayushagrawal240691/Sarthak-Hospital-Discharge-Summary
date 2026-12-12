@@ -1,0 +1,57 @@
+# Puts the app online with GitHub Pages every time something is pushed to main.
+# Live at https://ayushagrawal240691.github.io/Sarthak-Hospital-Discharge-Summary/
+name: Deploy to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch: # also lets you run it by hand from the Actions tab
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: app
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: lts/*
+          cache: npm
+          cache-dependency-path: app/package-lock.json
+      - run: npm ci
+      # If any test or lint check fails, stop here so a broken app never goes online.
+      - run: npm test
+      - run: npm run lint
+      - run: npm run build
+        env:
+          BASE_PATH: /Sarthak-Hospital-Discharge-Summary/
+          # Supabase (database + server functions). Both values are public by design: the locked
+          # tables and staff-code checks in supabase/schema.sql are what keep patient data private.
+          VITE_SUPABASE_URL: https://wucmnhkjhjblbqndngbr.supabase.co
+          # Set once in GitHub: Settings → Secrets and variables → Actions → Variables
+          # (docs/SETUP.md). Until it's set, the app runs in sample mode.
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: app/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
