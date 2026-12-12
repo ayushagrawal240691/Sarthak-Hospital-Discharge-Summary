@@ -184,3 +184,13 @@ button { cursor: pointer; }
 .chip.printed { background: #e6f5ec; color: #1f6b3f; }
 .chip.draft { background: var(--warn-bg); color: var(--warn); }
 .chip.sample { background: #fff; border: 1px dashed var(--maroon); color: var(--maroon); }
+
+/* What the AI read (step 5 test screen) */
+.readhead { display: flex; gap: 10px; align-items: center; }
+.readthumb { width: 48px; height: 64px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line, #d8e3e6); flex: none; }
+.findings { list-style: none; margin: 8px 0 0; padding: 0; }
+.findings li { padding: 6px 0; border-top: 1px solid var(--line, #e3ecee); font-size: 15px; line-height: 1.35; }
+.findings li:first-child { border-top: 0; }
+.ftype { display: block; font-size: 11px; font-weight: 700; letter-spacing: .03em; text-transform: uppercase; color: var(--muted, #5a6b70); }
+.readhead h2 { font-size: 16px; line-height: 1.25; margin: 0; color: var(--teal-dark); }
+.readhead .hint { margin: 2px 0 0; font-size: 13px; }

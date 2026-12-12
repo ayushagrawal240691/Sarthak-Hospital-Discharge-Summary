@@ -1,6 +1,7 @@
 // A pretend database that behaves like supabase/schema.sql, kept in memory.
 // Used by tests, and on your own computer with `npm run dev` + `?fakecloud` in the address
 // (codes NURSE42 and ADMIN99). It is never part of the live app.
+import { AiError, type Page, type Reader } from '../ai/readApi'
 import { CloudError, type Api, type HistoryItem } from './api'
 
 export const FAKE_STAFF: Record<string, { label: string; hint: string; isAdmin: boolean }> = {
@@ -69,5 +70,30 @@ export function makeFakeCloud() {
     },
   }
 
-  return { api, rows, revoked }
+  // Pretend AI reading: a made-up prescription for photo 1, a made-up lab report for the rest.
+  const reader: Reader = {
+    async readPhotos(code, photos, signal) {
+      try {
+        who(code)
+      } catch {
+        throw new AiError('wrong_code')
+      }
+      await new Promise((r) => setTimeout(r, 400))
+      if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
+      return photos.map(({ n }): Page => n === 1
+        ? {
+            photo: n, kind: 'prescription', date: '12/03/2026', title: 'Discharge prescription (sample)',
+            findings: [
+              { type: 'patient', label: 'Patient', text: 'Ramesh Kumar (sample)', unsure: '' },
+              { type: 'discharge_medicine', label: 'Tab Tamsulosin 0.4 mg', text: '0-0-1 x 7 days', unsure: 'handwritten, duration unclear' },
+            ],
+          }
+        : {
+            photo: n, kind: 'lab_report', date: '10/03/2026', title: 'Renal function test (sample)',
+            findings: [{ type: 'investigation', label: 'S. Creatinine', text: '1.1 mg/dL', unsure: '' }],
+          })
+    },
+  }
+
+  return { api, rows, revoked, reader }
 }
