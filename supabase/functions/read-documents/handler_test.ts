@@ -2,11 +2,12 @@ import { assert, assertEquals } from 'jsr:@std/assert@1'
 import { DEFAULT_MODEL, handleRead } from './handler.ts'
 
 const APP = 'https://ayushagrawal240691.github.io'
+const ACCOUNT = '0123456789abcdef0123456789abcdef'
 const IMG = 'data:image/jpeg;base64,/9j/4AAQSkZJRg=='
 const GOOD_ANSWER = { pages: [{ photo: 1, kind: 'prescription', date: '', title: 'Rx', findings: [{ type: 'discharge_medicine', label: 'Tab Pan 40', text: '1-0-0 x 15 days', unsure: '' }] }] }
 
 function env(over: Record<string, string> = {}) {
-  const vals: Record<string, string> = { SUPABASE_URL: 'https://db.test', AI_API_KEY: 'test-ai-key', ...over }
+  const vals: Record<string, string> = { SUPABASE_URL: 'https://db.test', AI_API_KEY: 'test-ai-key', CLOUDFLARE_ACCOUNT_ID: ACCOUNT, ...over }
   return { get: (k: string) => vals[k] }
 }
 
@@ -62,11 +63,14 @@ Deno.test('bad input is refused before anything is counted or sent', async () =>
   assertEquals(net.seen.length, 0)
 })
 
-Deno.test('says the AI is not set up when the key is missing', async () => {
-  const net = fakeNet({ result: 'ok' })
-  const res = await handleRead(request(GOOD), env({ AI_API_KEY: '' }), net.fetchImpl)
-  assertEquals(await res.json(), { error: 'ai_not_set_up' })
-  assertEquals(net.seen.length, 0)
+Deno.test('says the AI is not set up when the key or account is missing or wrong', async () => {
+  const cases: Record<string, string>[] = [{ AI_API_KEY: '' }, { CLOUDFLARE_ACCOUNT_ID: '' }, { CLOUDFLARE_ACCOUNT_ID: 'abc/../x' }]
+  for (const over of cases) {
+    const net = fakeNet({ result: 'ok' })
+    const res = await handleRead(request(GOOD), env(over), net.fetchImpl)
+    assertEquals(await res.json(), { error: 'ai_not_set_up' }, JSON.stringify(over))
+    assertEquals(net.seen.length, 0)
+  }
 })
 
 Deno.test('checks the code and limit first, passing on the phone address', async () => {
@@ -97,16 +101,18 @@ Deno.test('reads the photos and returns tidy pages', async () => {
   assertEquals(res.status, 200)
   assertEquals(await res.json(), GOOD_ANSWER)
   const ai = net.seen[1]
-  assertEquals(ai.url, 'https://api.groq.com/openai/v1/chat/completions')
+  assertEquals(ai.url, `https://api.cloudflare.com/client/v4/accounts/${ACCOUNT}/ai/v1/chat/completions`)
   assertEquals(ai.headers.get('authorization'), 'Bearer test-ai-key')
   assertEquals(ai.body.model, DEFAULT_MODEL)
   assertEquals((ai.body.response_format as { type: string }).type, 'json_schema')
   assertEquals(ai.body.temperature, 0)
+  assertEquals(ai.body.max_completion_tokens, 6000)
+  assertEquals(ai.body.reasoning_effort, 'low')
 })
 
 Deno.test('another service and model can be set without code changes', async () => {
   const net = fakeNet({ result: 'ok' }, [aiReply(GOOD_ANSWER)])
-  await handleRead(request(GOOD), env({ AI_BASE_URL: 'https://other.test/v1/', AI_VISION_MODEL: 'other/model' }), net.fetchImpl)
+  await handleRead(request(GOOD), env({ AI_BASE_URL: 'https://other.test/v1/', AI_VISION_MODEL: 'other/model', CLOUDFLARE_ACCOUNT_ID: '' }), net.fetchImpl)
   assertEquals(net.seen[1].url, 'https://other.test/v1/chat/completions')
   assertEquals(net.seen[1].body.model, 'other/model')
 })
@@ -117,12 +123,15 @@ Deno.test('if the strict format is refused, tries once more in plain JSON mode',
   assertEquals(res.status, 200)
   assertEquals((net.seen[2].body.response_format as { type: string }).type, 'json_object')
   assert(!('reasoning_effort' in net.seen[2].body))
+  assert(!('max_completion_tokens' in net.seen[2].body))
+  assertEquals(net.seen[2].body.max_tokens, 6000)
 })
 
 Deno.test('turns AI service problems into clear answers', async () => {
   for (const [reply, error] of [
     [new Response('bad key', { status: 401 }), 'ai_bad_key'],
     [new Response('rate limited', { status: 429 }), 'ai_busy'],
+    [new Response('{"errors":[{"code":4006,"message":"you have used up your daily free allocation of 10,000 neurons"}]}', { status: 429 }), 'ai_quota'],
     [new Response('oops', { status: 500 }), 'ai_failed'],
     [aiReply('sorry, I cannot help'), 'ai_failed'],
     [new DOMException('timed out', 'TimeoutError'), 'ai_slow'],

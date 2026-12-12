@@ -20,6 +20,7 @@ describe('read-documents client', () => {
   it('turns server answers into friendly errors', async () => {
     const cases: [Response | Error, string][] = [
       [Response.json({ error: 'daily_limit' }, { status: 429 }), 'daily_limit'],
+      [Response.json({ error: 'ai_quota' }, { status: 429 }), 'ai_quota'],
       [Response.json({ error: 'wrong_code' }, { status: 401 }), 'wrong_code'],
       [Response.json({ error: 'something_new' }, { status: 500 }), 'ai_failed'],
       [new Response('not found', { status: 404 }), 'ai_not_set_up'],

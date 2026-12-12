@@ -1,5 +1,5 @@
 // Talks to the AI service. Any service with an OpenAI-style "chat completions" address works
-// (Groq by default; see docs/AI_SETUP.md). No automatic retries, except the one below.
+// (Cloudflare Workers AI by default; see docs/AI_SETUP.md). No automatic retries, except the one below.
 import type { ErrorCode } from './http.ts'
 
 export interface AiSettings {
@@ -38,8 +38,14 @@ export function parseJsonAnswer(text: string): unknown {
   return JSON.parse(cleaned.slice(start, end + 1))
 }
 
-function errorFor(status: number): ErrorCode {
+/** Cloudflare's free plan stops for the day after 10,000 "Neurons"; its error mentions them. */
+function isDailyAllowance(detail: string): boolean {
+  return /neuron|daily free allocation|\b4006\b/i.test(detail)
+}
+
+function errorFor(status: number, detail: string): ErrorCode {
   if (status === 401 || status === 403) return 'ai_bad_key'
+  if (status === 429 && isDailyAllowance(detail)) return 'ai_quota'
   if (status === 429) return 'ai_busy'
   if (status === 408 || status === 504) return 'ai_slow'
   if (status === 413) return 'bad_input'
@@ -48,24 +54,22 @@ function errorFor(status: number): ErrorCode {
 
 /**
  * Ask the AI, requiring an answer in the exact shape of `schema` (strict "structured output").
- * If the service rejects that request format (HTTP 400), try once more with plain JSON mode and
- * no reasoning setting: the prompt still describes the shape, and the server tidies the answer.
+ * If the service rejects that request format (HTTP 400), try once more with plain JSON mode, no
+ * reasoning setting and the older "max_tokens" name: the prompt still describes the shape, and
+ * the server tidies the answer.
  */
 export async function askAi(settings: AiSettings, input: AskInput, fetchImpl: typeof fetch = fetch): Promise<AskResult> {
   const deadline = Date.now() + input.timeoutMs
-  const base = {
-    model: settings.model,
-    messages: input.messages,
-    temperature: 0,
-    max_completion_tokens: input.maxTokens,
-  }
+  const base = { model: settings.model, messages: input.messages, temperature: 0 }
   const tries = [
     {
       ...base,
+      max_completion_tokens: input.maxTokens,
       reasoning_effort: 'low',
       response_format: { type: 'json_schema', json_schema: { name: input.schemaName, strict: true, schema: input.schema } },
     },
-    { ...base, response_format: { type: 'json_object' } },
+    // The older names only, in case the service doesn't know the newer ones.
+    { ...base, max_tokens: input.maxTokens, response_format: { type: 'json_object' } },
   ]
 
   for (let i = 0; i < tries.length; i++) {
@@ -91,9 +95,9 @@ export async function askAi(settings: AiSettings, input: AskInput, fetchImpl: ty
       continue
     }
     if (!res.ok) {
-      const detail = (await res.text().catch(() => '')).slice(0, 300)
-      console.error(JSON.stringify({ where: 'ai', status: res.status, detail }))
-      return { ok: false, error: errorFor(res.status) }
+      const detail = (await res.text().catch(() => '')).slice(0, 2000)
+      console.error(JSON.stringify({ where: 'ai', status: res.status, detail: detail.slice(0, 300) }))
+      return { ok: false, error: errorFor(res.status, detail) }
     }
 
     const body = await res.json().catch(() => null) as {

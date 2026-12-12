@@ -2,7 +2,7 @@
 // Kept apart from index.ts (no Deno-only code) so it is easy to test.
 import type { Content, Message } from '../_shared/ai.ts'
 
-/** Groq's vision model takes at most 3 photos per request. The app sends batches of this size. */
+/** Photos per request: small batches keep each request quick and within the AI's limits. The app sends batches of this size. */
 export const MAX_PHOTOS_PER_REQUEST = 3
 /** A shrunk photo (1280 px, JPEG 0.8) is usually 150–400 KB; base64 adds a third. */
 export const MAX_IMAGE_CHARS = 2_000_000

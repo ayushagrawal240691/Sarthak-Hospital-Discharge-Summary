@@ -16,6 +16,7 @@ export type ErrorCode =
   | 'ai_not_set_up'
   | 'ai_bad_key'
   | 'ai_busy'
+  | 'ai_quota'
   | 'ai_slow'
   | 'ai_failed'
   | 'not_allowed'
@@ -28,6 +29,7 @@ const STATUS: Record<ErrorCode, number> = {
   ai_not_set_up: 503,
   ai_bad_key: 503,
   ai_busy: 503,
+  ai_quota: 429,
   ai_slow: 504,
   ai_failed: 502,
   not_allowed: 403,

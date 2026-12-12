@@ -33,6 +33,7 @@ export type AiErrorCode =
   | 'ai_not_set_up'
   | 'ai_bad_key'
   | 'ai_busy'
+  | 'ai_quota'
   | 'ai_slow'
   | 'ai_failed'
   | 'offline'
@@ -45,7 +46,8 @@ const MESSAGES: Record<AiErrorCode, string> = {
   bad_input: `A photo couldn't be sent. Please retake it and try again, ${BY_HAND}`,
   ai_not_set_up: 'The AI isn\'t connected yet. Please fill the form by hand for now.',
   ai_bad_key: "The AI service isn't accepting the app's key. Please tell whoever looks after the app, and fill the form by hand for now.",
-  ai_busy: `The free AI service is busy or its allowance is used up for now. Wait a minute and try again, ${BY_HAND}`,
+  ai_busy: `The AI service is busy. Wait a minute and try again, ${BY_HAND}`,
+  ai_quota: `Today's free AI allowance is used up. It comes back at 5:30 am. Please fill the form by hand.`,
   ai_slow: `The AI took too long. Please try again, ${BY_HAND}`,
   ai_failed: `The AI couldn't read the photos this time. Please try again, ${BY_HAND}`,
   offline: 'No internet connection. Please check and try again.',

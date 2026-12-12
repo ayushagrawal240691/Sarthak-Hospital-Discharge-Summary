@@ -1,4 +1,4 @@
-/** Photos are read in small batches: Groq's vision model takes at most 3 photos per request. */
+/** Photos are read in small batches of 3, so each request stays quick and within the AI's limits. */
 export const PHOTOS_PER_BATCH = 3
 
 /** The steps shown on the waiting screen, e.g. "Reading photos 1–3", …, "Writing the summary". */
