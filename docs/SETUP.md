@@ -110,8 +110,8 @@ if it ever pauses, open the project in Supabase and click **Restore**.
 
 ## Later steps (guides will be added when we get there)
 
-- **Step 5:** create a free account with the chosen AI service and save its key as the Supabase
-  secret `AI_API_KEY` (`docs/AI_SETUP.md`).
+- **Step 5:** create a free Groq account and save its key as the Supabase secret `AI_API_KEY`:
+  see [`docs/AI_SETUP.md`](AI_SETUP.md).
 
 ## Handing over to your cousin later
 
