@@ -2,26 +2,30 @@
 
 Each step is small, tested, and made live before the next one starts.
 
-## 1. Plan ← we are here
+## 1. Plan ✓ (approved)
 - Agree on the screens (README), the data (`DATA_MODEL.md`) and this order.
 - Preview of the look and the sample template: `mockup/preview.html` (made-up patient).
 
-## 2. App with sample data
+## 2. App with sample data ✓
 - React + TypeScript + Vite in `app/`, in Sarthak Hospital's colours and logo.
 - Take photos (camera button), preview grid, retake/delete, shrink each photo on the phone.
-- Draft summary screen filled from a **made-up** patient, editable, with "Check this" highlights.
+- Draft summary screen filled from a **made-up** patient ("sample mode"), editable, with
+  "Check this" highlights; or an empty form to fill by hand.
 - A4 print layout (Print / Save as PDF).
 - Tests (Vitest) and lint (oxlint).
 
-## 3. Go live
-- GitHub repository + GitHub Pages, deployed by GitHub Actions after the tests pass.
+## 3. Go live ← you need to do one setting (docs/SETUP.md, part 1)
+- GitHub Pages deploy (`.github/workflows/deploy.yml`) and Supabase functions deploy
+  (`deploy-functions.yml`), set up the same way as Aaj Kya Banega, for project `wucmnhkjhjblbqndngbr`.
 - Still sample data only: nothing real is sent anywhere yet.
 
-## 4. Staff code and daily limit
-- Supabase project (region Mumbai). Run `supabase/schema.sql` (the `ai_usage` table and
-  `claim_ai_use` function). Save the `STAFF_CODE` secret.
-- Code entry screen in the app.
-- Guide for you: `docs/SETUP.md`.
+## 4. Staff codes, History and daily limit
+- Supabase project (region Mumbai). Run `supabase/schema.sql`: the `staff_codes`, `summaries`
+  and `ai_usage` tables, all locked, plus the functions that check a code before doing anything.
+- Code entry screen in the app. Each staff member has their own code.
+- Summaries are saved automatically (draft → printed). **History** screen with search; tap to
+  open, correct or reprint. Admin code can delete.
+- Guide for you: `docs/SETUP.md` (creating the project, adding staff codes).
 
 ## 5. AI step 1: reading the photos
 - Choose the AI service, after checking on its official pages: (a) it really is free, (b) its
@@ -45,14 +49,16 @@ Each step is small, tested, and made live before the next one starts.
 - Ideas for later, only if wanted: Hindi advice section for patients, share the PDF on WhatsApp,
   a "photo too blurry" warning before sending, more than one staff code (e.g. per ward).
 
-## Open questions for your cousin / the hospital
-- Is the hospital OK with its name and logo in the app? A clear logo file from them would look
-  better than the one on the website.
-- The full hospital address and registration number for the letterhead (the website doesn't show
-  the street address).
-- Patient papers will be sent to an outside AI service. The hospital should agree to this. Under
-  India's data protection law (DPDP Act) health data needs care, which is why we pick a service
-  that doesn't keep data, store nothing ourselves, and always have a doctor check the result.
+## Questions for the hospital (answered December 2026)
+- Name and logo in the app: **OK.** (A clear logo file from them would still look better than the
+  one on the website.)
+- Patient papers sent to an outside AI service for reading: **agreed.** Under India's data
+  protection law (DPDP Act) health data needs care, so we still pick a service that doesn't keep
+  data, never save the photos, keep summaries in a locked database reachable only with a staff
+  code, and always have a doctor check the result.
+- Real discharge summary format: **coming later** (step 7).
+- Still to get: the full address and registration number for the letterhead (the website doesn't
+  show the street address). Until then the letterhead shows "Satna, Madhya Pradesh".
 
 ## What "free" really means (checked December 2026)
 Free AI services exist, but with daily limits, and they change often:

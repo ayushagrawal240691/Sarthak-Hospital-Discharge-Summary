@@ -1,17 +1,73 @@
 # Data model
 
-## The big rule: no patient data is stored
+## What is stored, and where
 
-- Photos are shrunk on the phone, sent to the AI, and thrown away. They are never saved on a server.
-- The draft summary lives only in the phone's browser memory for that session (`sessionStorage`),
-  so a reload doesn't lose it or spend another AI use. It is cleared when the nurse taps
-  **New patient** or closes the tab.
-- The database stores **only** usage counts (numbers and dates), never names or medical details.
-- The repository only ever contains made-up sample patients.
+| What | Where | For how long |
+|---|---|---|
+| Photos of the papers | Phone only, in memory. Shrunk, sent to the AI, then thrown away. | Until the nurse taps **New patient** or closes the app. Never saved on a server. |
+| Discharge summaries (patient details + the full summary) | Supabase database, table `summaries` | Kept, so they show in **History**. Only an admin code can delete one. |
+| Who made each summary | Saved with the summary as the staff code's **label** (e.g. "Ward 2 nurse"), never the code itself | Same as the summary |
+| Staff codes | Supabase, table `staff_codes`, stored scrambled (hashed) so nobody can read them back | Until turned off |
+| Daily AI use counts | Supabase, table `ai_usage` (numbers and dates only) | Kept |
 
-## Database (Supabase)
+- The **repository** (public) only ever contains made-up sample patients. Real data lives only in
+  Supabase.
+- The draft being worked on is also kept in the phone's browser for that session
+  (`sessionStorage`), so a reload doesn't lose it or spend another AI use.
 
-Only one table, used to enforce the daily limit.
+## Staff codes (replaces the single shared code)
+
+Each staff member (or each ward) gets **their own code**, so History can show who made each
+summary.
+
+### `staff_codes`
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | uuid | Primary key. |
+| `label` | text | Who it belongs to, shown in History, e.g. "Ward 2 nurse". |
+| `code_hash` | text | The code, scrambled with a one-way hash. The real code is never stored. |
+| `is_admin` | boolean | Admin codes (your cousin / the doctor in charge) can delete summaries and see the list of codes. |
+| `active` | boolean | Turn a code off when someone leaves; their old summaries stay. |
+| `created_at` | timestamptz | |
+
+- Added by hand in the Supabase SQL Editor with `add_staff_code('Ward 2 nurse', '<code>', false)`,
+  as explained in the setup guide. Codes are at least 6 characters.
+- History shows the label and the code's **last 2 characters** (e.g. "Ward 2 nurse · ••42"), never
+  the whole code, so seeing History doesn't reveal anyone's code.
+
+## Summaries (the History)
+
+### `summaries`
+| Column | Type | Meaning |
+|---|---|---|
+| `id` | uuid | Primary key. |
+| `created_at`, `updated_at` | timestamptz | When it was made and last changed. |
+| `created_by` | uuid → `staff_codes.id` | Which code made it. |
+| `updated_by` | uuid → `staff_codes.id` | Which code last changed it. |
+| `patient_name`, `uhid`, `admitted_on`, `discharged_on`, `diagnosis` | text | Copied out of the summary so History can list and search quickly. |
+| `status` | text | `draft` (made, not printed yet) or `printed`. |
+| `source` | text | `ai`, `manual` (typed by hand) or `sample`. |
+| `summary` | jsonb | The whole summary, in the template's shape (below). |
+
+**When it's saved:** automatically as soon as the AI finishes (status `draft`), again whenever
+staff edit it, and marked `printed` when it's printed or saved as PDF. A summary typed by hand is
+saved the same way.
+
+**History screen:** newest first, searchable by patient name or UHID. Each row shows patient,
+UHID, dates, diagnosis, who made it, and its status. Tap a row to open it, correct it and print it
+again.
+
+## Database security (no sign-in, so codes do the job)
+
+- Row Level Security is **on** for every table, with **no policies**: the app can't read or write
+  any table directly.
+- Everything goes through `security definer` database functions that first check the staff code
+  (blueprint lesson: don't use the admin "service role" key for this):
+  `check_staff_code(code)`, `save_summary(code, id, summary, status)`,
+  `list_summaries(code, search, page)`, `get_summary(code, id)`,
+  `delete_summary(code, id)` (admin only), `claim_ai_use(code, kind, amount, daily_limit)`.
+- A wrong code gets a plain "wrong code" answer. After 10 wrong tries from the app in a few
+  minutes, the app waits before allowing more (to slow down guessing).
 
 ### `ai_usage`
 | Column | Type | Meaning |
@@ -20,16 +76,8 @@ Only one table, used to enforce the daily limit.
 | `photos_read` | int | How many photos were sent to the AI today. |
 | `summaries` | int | How many summaries were written today. |
 
-- Row Level Security is on with **no policies**, so the app cannot read or change it directly.
-- A `security definer` function `claim_ai_use(kind, amount, daily_limit)` adds to the count and
-  answers `ok` or `limit`. Only the server function calls it.
-- Defaults: 40 summaries a day and 400 photos a day. Change them with the secrets
-  `DAILY_SUMMARY_LIMIT` and `DAILY_PHOTO_LIMIT`.
-
-### The staff access code
-- Stored only as a Supabase secret, `STAFF_CODE`. It is never in the repository.
-- The app sends it with every AI request. The server compares it and answers "wrong code" if it
-  doesn't match. Changing the secret locks out old phones until staff type the new code.
+Defaults: 40 summaries a day and 400 photos a day, changed with the secrets
+`DAILY_SUMMARY_LIMIT` and `DAILY_PHOTO_LIMIT`.
 
 ## How the AI is used (two steps)
 
@@ -37,50 +85,42 @@ Free AI services limit how many photos fit in one request and how long a request
 work is split up:
 
 1. **Read** (`read-documents` function, vision model). The app sends the photos in small batches
-   (about 4 per request). For each photo the AI returns:
-   - `kind`: prescription / lab report / imaging report / case sheet / discharge order / other / unreadable
-   - `date` if visible
-   - `items`: what it found (medicines, test results, diagnoses, procedures, notes), each with
-     `sure: true/false`
+   (about 4 per request). For each photo the AI returns what kind of paper it is, its date if
+   visible, and what it found (medicines, results, diagnoses, procedures, notes), each marked sure
+   or not sure.
 2. **Write** (`write-summary` function, text model). The app sends all the "read" results together
-   (text only, no photos). The AI fills the template below, and marks anything not sure.
+   (text only, no photos). The AI fills the template below and marks anything it isn't sure of.
 
-The model name and service address are fixed in the code. Changing service means changing two
-settings, `AI_BASE_URL` and the model names, plus the secret `AI_API_KEY`.
+The model name and service address are fixed in the code. Changing service means changing the
+settings `AI_BASE_URL` and the model names, plus the secret `AI_API_KEY`.
 
-## The discharge summary (what the app keeps on the phone)
+## The summary's shape (follows the template)
 
-This is the shape the AI must return (enforced with a strict JSON schema, then tidied and tested
-on the server). Each text field can carry `sure: false` and `from_photos: [3, 5]`.
+`data/template.json` lists the sections in order. Each section is one of four kinds:
 
-```
-patient:     name, age, sex, uhid, ip_number, ward_bed, address, contact
-admission:   admitted_on, discharged_on, consultant, department, discharge_type
-             (normal / on request / LAMA / referred / death)
-diagnosis:   final_diagnosis[], provisional_diagnosis, comorbidities[]
-history:     chief_complaints[], history_of_present_illness, past_history, allergies
-examination: on_admission (vitals + general/systemic findings, short text)
-investigations[]:  { test, result, date, flag: normal / high / low / abnormal }
-procedures[]:      { name, date, notes }   (operations, transfusions, etc.)
-course_in_hospital: short paragraph
-treatment_given[]: { medicine, dose, route, frequency }   (during the stay)
-condition_at_discharge: short text + vitals if written
-discharge_medicines[]: { medicine, dose, route, frequency, duration, instructions }
-advice:      diet, activity, wound_care, other[]
-follow_up:   date, with_doctor, tests_before_visit[]
-warning_signs[]:  when to come back immediately
-prepared_by / checked_by:  left blank for signatures
-```
+| Kind | Example | Stored as |
+|---|---|---|
+| `fields` | Patient details | `{ fields: { name: Item, ageSex: Item, … } }` |
+| `text` | Course in hospital | `{ items: [Item] }` (one paragraph) |
+| `list` | Final diagnosis, Advice | `{ items: [Item, Item, …] }` |
+| `table` | Investigations, Discharge medicines | `{ rows: [{ cells: { medicine, dose, … } }, …] }` |
 
-The nurse or doctor fills in anything the AI left empty (for example discharge date and
-condition at discharge are often not in the papers).
+An `Item` is `{ text, unsure?, from? }`:
+- `unsure`: why the AI isn't sure (shown in yellow as "Check this"). Cleared when staff edit the
+  section or tap **Looks right**.
+- `from`: which photo numbers it came from, e.g. `[3, 5]`.
 
-## Fixed lists (in `data/`)
+Sections or fields marked `required` in the template show in red until filled (for example
+discharge date and condition at discharge, which are often not in the papers).
 
-- `departments.json`: from the hospital website (Urology, General Surgery, Laparoscopic Surgery,
-  Gynaecology, Maternity, Medicine, Paediatrics, Orthopaedics, Pathology, Radiology).
-- No doctor or staff names in the repository (blueprint rule: no real names). The consultant's
-  name is whatever the AI reads from the papers, corrected by staff if needed.
-- `template.json`: the order and titles of sections. **Replaced when the real hospital template
-  arrives**, so changing the layout needs no code changes.
-- `sample-patients/`: made-up patients and made-up "read" results, used in tests and the preview.
+Because the screens and the print layout are built from `template.json`, the hospital's real
+template only needs a new `template.json` (and maybe small print-layout changes), not new code.
+
+## Fixed data (in `data/`)
+
+- `template.json`: the sections, their order and titles. Replaced when the real template arrives.
+- `hospital.json`: name, city, logo for the letterhead. Address, phone and registration number are
+  left empty in the repository and added later.
+- `sample-patients/`: made-up patients used in tests, the preview, and "sample mode" until the AI
+  is connected.
+- No doctor, staff or patient names in the repository (blueprint rule).

@@ -9,9 +9,9 @@ Built the same way as Aaj Kya Banega (see `APP_BLUEPRINT.md`), with three differ
 
 | Aaj Kya Banega | This app | Why |
 |---|---|---|
-| Google sign-in, families/groups | **One staff access code**, checked on the server | Nurses shouldn't need accounts. The code stops strangers from using up the AI. |
+| Google sign-in, families/groups | **A personal staff access code** for each staff member, checked by the database | Nurses shouldn't need accounts. The code keeps strangers out and records who made each summary. |
 | OpenAI (paid) | **Free open-source AI model**, through a service that can be swapped by changing settings | Keep it free. If accuracy isn't good enough, switch to a paid model later without rewriting anything. |
-| Saves meal plans in the database | **Saves no patient data anywhere** | Medical records are sensitive. Photos and summaries stay on the phone until printed. |
+| Saves meal plans in the database | **Saves every summary to History**, but never the photos | The hospital can look back at past summaries and reprint them. Photos are thrown away after reading. |
 
 ## The screens
 
@@ -27,9 +27,30 @@ Built the same way as Aaj Kya Banega (see `APP_BLUEPRINT.md`), with three differ
 5. **Print / Save PDF:** opens the phone's print screen with an A4 layout: hospital letterhead,
    sections, signature lines.
 
+6. **History:** every summary made, newest first, searchable by patient name or UHID. Shows the
+   patient, dates, diagnosis, who made it (their staff code's label) and whether it was printed.
+   Tap one to open, correct or reprint it.
+
 **No AI right now?** link (and automatically if the AI fails or the day's limit is reached): opens
 the same template empty, so staff can type it by hand. The screen is never empty.
 
 ## Status
 
-Step 1 (plan). See `docs/ROADMAP.md`, `docs/DATA_MODEL.md` and the preview `mockup/preview.html`.
+Step 2 done: the app works on a phone in **sample mode** (made-up patient, no AI yet).
+Live at https://ayushagrawal240691.github.io/Sarthak-Hospital-Discharge-Summary/ once GitHub
+Pages is switched on (`docs/SETUP.md`). See `docs/ROADMAP.md` for what's next.
+
+## Folders
+
+```
+app/                  The React app (npm test, npm run lint, npm run build)
+  src/components/     Screens: photos, waiting, draft, print
+  src/summary/        Template, summary rules, draft kept in the browser
+  src/photo/          Shrinking photos on the phone
+  src/ai/             Waiting-screen steps; sample mode until the AI is connected
+  src/cloud/          Supabase connection (used from step 4)
+data/                 template.json, hospital.json, made-up sample patients
+docs/                 Plan, data model, roadmap, setup guide
+mockup/               The first look-and-feel preview
+.github/workflows/    deploy.yml (app → GitHub Pages), deploy-functions.yml (server → Supabase)
+```
