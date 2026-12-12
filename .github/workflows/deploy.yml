@@ -33,6 +33,15 @@ jobs:
       # If any test or lint check fails, stop here so a broken app never goes online.
       - run: npm test
       - run: npm run lint
+      - name: Warn if the database key is missing
+        env:
+          KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::warning title=No database key::SUPABASE_PUBLISHABLE_KEY is not set (docs/SETUP.md part 2), so this app is built in sample mode: no staff codes, no History."
+          else
+            echo "Database key found: the app will connect to Supabase."
+          fi
       - run: npm run build
         env:
           BASE_PATH: /Sarthak-Hospital-Discharge-Summary/
@@ -40,8 +49,9 @@ jobs:
           # tables and staff-code checks in supabase/schema.sql are what keep patient data private.
           VITE_SUPABASE_URL: https://wucmnhkjhjblbqndngbr.supabase.co
           # Set once in GitHub: Settings → Secrets and variables → Actions → Variables
-          # (docs/SETUP.md). Until it's set, the app runs in sample mode.
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+          # (docs/SETUP.md). Read from Secrets too, in case it was saved there: it's public anyway.
+          # Until it's set, the app runs in sample mode.
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY || secrets.SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@v4
         with:
           path: app/dist
