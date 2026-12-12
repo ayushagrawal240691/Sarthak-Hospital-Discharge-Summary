@@ -110,7 +110,8 @@ if it ever pauses, open the project in Supabase and click **Restore**.
 
 ## Later steps (guides will be added when we get there)
 
-- **Step 5:** create a free Groq account and save its key as the Supabase secret `AI_API_KEY`:
+- **Step 5:** create a free Cloudflare account and save its AI token and account ID as the
+  Supabase secrets `AI_API_KEY` and `CLOUDFLARE_ACCOUNT_ID`:
   see [`docs/AI_SETUP.md`](AI_SETUP.md).
 
 ## Handing over to your cousin later

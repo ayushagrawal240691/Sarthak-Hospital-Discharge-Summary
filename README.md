@@ -36,7 +36,7 @@ the same template empty, so staff can type it by hand. The screen is never empty
 
 ## Status
 
-Step 5 built: **Go ahead** sends the photos to the AI (Groq) and shows **What the AI read**, once
+Step 5 built: **Go ahead** sends the photos to the AI (Cloudflare Workers AI) and shows **What the AI read**, once
 the AI key is saved in Supabase (`docs/AI_SETUP.md`). Step 6 will turn that into the summary.
 Staff codes and **History** are live.
 Live at https://ayushagrawal240691.github.io/Sarthak-Hospital-Discharge-Summary/ once GitHub

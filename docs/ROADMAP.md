@@ -29,18 +29,19 @@ Each step is small, tested, and made live before the next one starts.
 - The SQL is tested in a real Postgres (PGlite) inside the app's tests; the screens are tested
   with a pretend database (`?fakecloud` on your computer).
 
-## 5. AI step 1: reading the photos ← built; you connect Groq (docs/AI_SETUP.md)
+## 5. AI step 1: reading the photos ← built; you connect Cloudflare (docs/AI_SETUP.md)
 - Choose the AI service, after checking on its official pages: (a) it really is free, (b) its
   vision model reads printed and handwritten Indian medical papers well enough, (c) its terms say
   it does **not** keep or train on what we send. Write the choice and reasons in `docs/AI_SETUP.md`.
 - `read-documents` server function: shared checks (allowed web addresses, staff code, input
   checks, daily limit), then the vision model, then friendly error messages.
 - Test with made-up photos of sample papers; you test with real papers on your phone.
-- Done: chose **Groq + Qwen 3.8 27B** (reasons in `docs/AI_SETUP.md`); `read-documents` with
+- Done: chose **Cloudflare Workers AI + Qwen 3.8 27B** (Groq first, but its sign-in didn't work; reasons in `docs/AI_SETUP.md`); `read-documents` with
   tests (`deno test supabase/functions/`); the app reads 3 photos at a time and shows
   **What the AI read** (test screen) until step 6 writes the summary from it.
-- Small model test: waits for your real-paper tests. If Qwen 3.8 27B reads well, try a small
-  model on the same papers through `AI_VISION_MODEL`.
+- Small model test: waits for your real-paper tests. If Qwen 3.8 27B reads well, try the cheaper
+  Llama 4 Scout (`@cf/meta/llama-4-scout-17b-16e-instruct`) on the same papers through
+  `AI_VISION_MODEL`: about 3 times as many photos fit in the free daily allowance.
 
 ## 6. AI step 2: writing the summary
 - `write-summary` server function, reusing the same shared code and limit.
@@ -69,8 +70,9 @@ Each step is small, tested, and made live before the next one starts.
 
 ## What "free" really means (checked December 2026)
 Free AI services exist, but with daily limits, and they change often:
-- **Groq** (free plan, open-source models only): about 1,000 requests a day. Need to confirm
-  which of its free models accept photos.
+- **Cloudflare Workers AI** (chosen): 10,000 "Neurons" a day free, roughly 30 photos with Qwen
+  3.8 27B (about 100 with Llama 4 Scout). Stops for the day when used up; no surprise bills.
+- **Groq** (free plan, open-source models only): first choice, but its sign-in didn't work for us.
 - **OpenRouter** free models: some accept photos (e.g. NVIDIA Nemotron VL models), but only
   about 50 requests a day until $10 of credit has been bought once, then about 1,000.
 - **Google Gemini** free tier: not open source, and its free tier may use what we send to improve

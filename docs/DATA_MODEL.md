@@ -93,7 +93,7 @@ Free AI services limit how many photos fit in one request and how long a request
 work is split up:
 
 1. **Read** (`read-documents` function, vision model; built in step 5). The app sends the photos
-   3 at a time (Groq's limit) with the staff code. The function checks the code and today's photo
+   3 at a time (small, quick requests) with the staff code. The function checks the code and today's photo
    limit (`claim_ai_use`), asks the AI, tidies the answer and returns, for each photo:
    `{ photo, kind, date, title, findings: [{ type, label, text, unsure }] }`.
    `kind` is prescription, case_sheet, lab_report, imaging_report, procedure_note,
@@ -104,9 +104,9 @@ work is split up:
 2. **Write** (`write-summary` function, text model). The app sends all the "read" results together
    (text only, no photos). The AI fills the template below and marks anything it isn't sure of.
 
-The service (Groq) and model (`qwen/qwen3.8-27b`) are set in the code. Supabase secrets can change
-them without new code: `AI_BASE_URL`, `AI_VISION_MODEL`, plus the key `AI_API_KEY` (see
-`docs/AI_SETUP.md`).
+The service (Cloudflare Workers AI) and model (`@cf/qwen/qwen3.8-27b`) are set in the code. The
+Supabase secrets `AI_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` connect it; `AI_VISION_MODEL` and
+`AI_BASE_URL` can change the model or service without new code (see `docs/AI_SETUP.md`).
 
 ## The summary's shape (follows the template)
 
