@@ -14,18 +14,20 @@ Each step is small, tested, and made live before the next one starts.
 - A4 print layout (Print / Save as PDF).
 - Tests (Vitest) and lint (oxlint).
 
-## 3. Go live ← you need to do one setting (docs/SETUP.md, part 1)
+## 3. Go live ✓ (once GitHub Pages is switched on: docs/SETUP.md, part 1)
 - GitHub Pages deploy (`.github/workflows/deploy.yml`) and Supabase functions deploy
   (`deploy-functions.yml`), set up the same way as Aaj Kya Banega, for project `wucmnhkjhjblbqndngbr`.
 - Still sample data only: nothing real is sent anywhere yet.
 
-## 4. Staff codes, History and daily limit
+## 4. Staff codes, History and daily limit ← built; you run the SQL (docs/SETUP.md, part 4)
 - Supabase project (region Mumbai). Run `supabase/schema.sql`: the `staff_codes`, `summaries`
   and `ai_usage` tables, all locked, plus the functions that check a code before doing anything.
 - Code entry screen in the app. Each staff member has their own code.
 - Summaries are saved automatically (draft → printed). **History** screen with search; tap to
   open, correct or reprint. Admin code can delete.
-- Guide for you: `docs/SETUP.md` (creating the project, adding staff codes).
+- Guide for you: `docs/SETUP.md` part 4 (running the SQL, adding staff codes).
+- The SQL is tested in a real Postgres (PGlite) inside the app's tests; the screens are tested
+  with a pretend database (`?fakecloud` on your computer).
 
 ## 5. AI step 1: reading the photos
 - Choose the AI service, after checking on its official pages: (a) it really is free, (b) its

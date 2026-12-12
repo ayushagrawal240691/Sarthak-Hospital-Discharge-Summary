@@ -36,7 +36,8 @@ the same template empty, so staff can type it by hand. The screen is never empty
 
 ## Status
 
-Step 2 done: the app works on a phone in **sample mode** (made-up patient, no AI yet).
+Step 4 built: staff codes and **History** (needs the SQL run once, `docs/SETUP.md` part 4).
+The AI isn't connected yet, so **Go ahead** shows a made-up patient (sample mode).
 Live at https://ayushagrawal240691.github.io/Sarthak-Hospital-Discharge-Summary/ once GitHub
 Pages is switched on (`docs/SETUP.md`). See `docs/ROADMAP.md` for what's next.
 
@@ -48,7 +49,8 @@ app/                  The React app (npm test, npm run lint, npm run build)
   src/summary/        Template, summary rules, draft kept in the browser
   src/photo/          Shrinking photos on the phone
   src/ai/             Waiting-screen steps; sample mode until the AI is connected
-  src/cloud/          Supabase connection (used from step 4)
+  src/cloud/          Database calls, staff code, auto-save to History (+ SQL tests)
+supabase/schema.sql   The database: locked tables + code-checking functions (run once)
 data/                 template.json, hospital.json, made-up sample patients
 docs/                 Plan, data model, roadmap, setup guide
 mockup/               The first look-and-feel preview

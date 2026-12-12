@@ -55,10 +55,61 @@ which needs a Supabase access token saved as a GitHub **secret**.
 Until there are functions (step 5), the "Deploy Supabase functions" run only says
 "Nothing deployed". That's expected.
 
+## 4. Database, staff codes and History: do this before step 4 goes live
+
+### 4a. Create the database (once)
+
+1. In Supabase, open your project → **SQL Editor** (left menu) → **New query**.
+2. Open [`supabase/schema.sql`](../supabase/schema.sql) on GitHub, click the **Copy raw file**
+   button (two overlapping squares, top right of the file), and paste it into the SQL Editor.
+3. Click **Run**.
+4. **What you should see:** "Success. No rows returned".
+   If you see "relation … already exists", it was already run before: that's fine, skip this.
+
+### 4b. Give each staff member a code
+
+1. **New query** again, and type one line per person, with codes **you** choose:
+
+   ```sql
+   select add_staff_code('Dr in charge', 'REPLACEME1', true);   -- true = admin (can delete)
+   select add_staff_code('Ward 2 nurse', 'REPLACEME2');
+   ```
+
+   - Replace `REPLACEME1` / `REPLACEME2` with codes you make up.
+   - The first text is the **label** shown in History ("Made by Ward 2 nurse ··42").
+   - A code is **6 to 20 letters or numbers**: no spaces, dashes or symbols. Capitals don't matter.
+   - Pick codes that are hard to guess: mix letters and numbers; not `123456`, not names or
+     phone numbers.
+2. Click **Run**. **What you should see:** `Added "Ward 2 nurse" (code ending …)`.
+3. **Write the codes down and give each person theirs privately.** The database only keeps a
+   scrambled version, so nobody (not even you) can look a code up later.
+
+Handy queries for later (SQL Editor):
+
+| To… | Run |
+|---|---|
+| See who has a code | `select label, code_hint, is_admin, active, created_at from staff_codes order by created_at;` |
+| Turn a code off (someone left) | `select set_staff_code_active('Ward 2 nurse', false);` |
+| Turn it back on | `select set_staff_code_active('Ward 2 nurse', true);` |
+| Give someone a new code | Turn the old one off, then `add_staff_code` with a slightly different label, e.g. `'Ward 2 nurse (Jan)'` |
+| Remove the test summaries made in sample mode | `delete from summaries where source = 'sample';` |
+
+A code that's turned off stops working on every phone straight away; summaries it made stay in
+History.
+
+### 4c. Check it works
+
+1. Make sure part 2 (the `SUPABASE_PUBLISHABLE_KEY` variable) is done.
+2. Once step 4 is on `main` and deployed, open the app: it asks for a staff code. Enter yours.
+3. **What you should see:** your label at the top (e.g. "Dr in charge ··99") and a **History**
+   button. Make a sample summary: within a second or two it says "✓ Saved to History", and it
+   shows in **History**.
+
+Note: Supabase pauses free projects after about a week with no use. Daily use keeps it awake;
+if it ever pauses, open the project in Supabase and click **Restore**.
+
 ## Later steps (guides will be added when we get there)
 
-- **Step 4:** run the database SQL (`supabase/schema.sql`) in Supabase's **SQL Editor** and add
-  each staff member's code.
 - **Step 5:** create a free account with the chosen AI service and save its key as the Supabase
   secret `AI_API_KEY` (`docs/AI_SETUP.md`).
 

@@ -31,7 +31,9 @@ summary.
 | `created_at` | timestamptz | |
 
 - Added by hand in the Supabase SQL Editor with `add_staff_code('Ward 2 nurse', '<code>', false)`,
-  as explained in the setup guide. Codes are at least 6 characters.
+  as explained in `docs/SETUP.md` part 4. Codes are 6–20 letters or numbers, compared ignoring
+  capitals and spaces at the ends.
+- The phone remembers the code (browser storage) until **Switch staff** is tapped.
 - History shows the label and the code's **last 2 characters** (e.g. "Ward 2 nurse · ••42"), never
   the whole code, so seeing History doesn't reveal anyone's code.
 
@@ -63,11 +65,17 @@ again.
   any table directly.
 - Everything goes through `security definer` database functions that first check the staff code
   (blueprint lesson: don't use the admin "service role" key for this):
-  `check_staff_code(code)`, `save_summary(code, id, summary, status)`,
-  `list_summaries(code, search, page)`, `get_summary(code, id)`,
+  `check_staff_code(code)`, `save_summary(code, id, summary, meta, status, source)`,
+  `list_summaries(code, search, limit, offset)`, `get_summary(code, id)`,
   `delete_summary(code, id)` (admin only), `claim_ai_use(code, kind, amount, daily_limit)`.
-- A wrong code gets a plain "wrong code" answer. After 10 wrong tries from the app in a few
-  minutes, the app waits before allowing more (to slow down guessing).
+  They answer `{error: 'wrong_code' | 'too_many_attempts' | 'not_admin' | 'not_found' | 'bad_input'}`
+  when something is wrong.
+- Wrong codes are counted **in the database, per internet address**: after 10 wrong tries in
+  15 minutes, that address gets "too many attempts" (even with a right code) until the 15 minutes
+  pass. Other phones aren't affected.
+- The app's public key cannot call `add_staff_code` or `set_staff_code_active`; only the SQL
+  Editor can.
+- All of this is tested against a real Postgres in `app/src/cloud/schema.test.ts`.
 
 ### `ai_usage`
 | Column | Type | Meaning |
