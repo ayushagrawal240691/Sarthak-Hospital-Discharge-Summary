@@ -36,8 +36,8 @@ the same template empty, so staff can type it by hand. The screen is never empty
 
 ## Status
 
-Step 5 built: **Go ahead** sends the photos to the AI (Cloudflare Workers AI) and shows **What the AI read**, once
-the AI key is saved in Supabase (`docs/AI_SETUP.md`). Step 6 will turn that into the summary.
+Steps 5 and 6 built: **Go ahead** sends the photos to the AI (Cloudflare Workers AI), which reads
+them and then writes the draft discharge summary for staff to check (`docs/AI_SETUP.md`).
 Staff codes and **History** are live.
 Live at https://ayushagrawal240691.github.io/Sarthak-Hospital-Discharge-Summary/ once GitHub
 Pages is switched on (`docs/SETUP.md`). See `docs/ROADMAP.md` for what's next.
@@ -52,7 +52,7 @@ app/                  The React app (npm test, npm run lint, npm run build)
   src/ai/             Sending photos to the AI, waiting steps, sample mode (no connection)
   src/cloud/          Database calls, staff code, auto-save to History (+ SQL tests)
 supabase/schema.sql   The database: locked tables + code-checking functions (run once)
-supabase/functions/   Server code: read-documents (AI reading) + _shared helpers, with tests
+supabase/functions/   Server code: read-documents (AI reading), write-summary (AI writing) + _shared helpers, with tests
 data/                 template.json, hospital.json, made-up sample patients
 docs/                 Plan, data model, roadmap, setup guide
 mockup/               The first look-and-feel preview
