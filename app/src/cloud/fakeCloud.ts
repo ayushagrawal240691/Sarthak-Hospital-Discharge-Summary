@@ -2,6 +2,8 @@
 // Used by tests, and on your own computer with `npm run dev` + `?fakecloud` in the address
 // (codes NURSE42 and ADMIN99). It is never part of the live app.
 import { AiError, type Page, type Reader } from '../ai/readApi'
+import type { Writer } from '../ai/writeApi'
+import { sampleSummaryRaw } from '../summary/config'
 import { CloudError, type Api, type HistoryItem } from './api'
 
 export const FAKE_STAFF: Record<string, { label: string; hint: string; isAdmin: boolean }> = {
@@ -95,5 +97,20 @@ export function makeFakeCloud() {
     },
   }
 
-  return { api, rows, revoked, reader }
+  // Pretend AI writing: the made-up sample patient, whatever was read.
+  const writer: Writer = {
+    async writeSummary(code, _sections, pages, signal) {
+      try {
+        who(code)
+      } catch {
+        throw new AiError('wrong_code')
+      }
+      if (!pages.length) throw new AiError('bad_input')
+      await new Promise((r) => setTimeout(r, 400))
+      if (signal?.aborted) throw new DOMException('Cancelled', 'AbortError')
+      return structuredClone(sampleSummaryRaw)
+    },
+  }
+
+  return { api, rows, revoked, reader, writer }
 }

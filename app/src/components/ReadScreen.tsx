@@ -32,23 +32,27 @@ interface Props {
   pages: Page[]
   /** The photos, if still on the phone (they're gone after a reload). */
   photos: Photo[]
+  /** Why the summary couldn't be written from this (shown at the top). */
+  error?: string
+  /** Try writing the summary again from what was read (no new photo reading). */
+  onWrite?: () => void
   onFillByHand: () => void
   onBack: () => void
 }
 
 /**
- * Step 5 (test version): shows what the AI read from each photo, so it can be checked against
- * the papers. Writing the summary from this comes in step 6.
+ * What the AI read from each photo. Shown when the summary couldn't be written from it, so the
+ * reading isn't lost: staff can try writing again, or fill the form by hand.
  */
-export function ReadScreen({ pages, photos, onFillByHand, onBack }: Props) {
+export function ReadScreen({ pages, photos, error, onWrite, onFillByHand, onBack }: Props) {
   const unsure = pages.reduce((n, p) => n + p.findings.filter((f) => f.unsure).length, 0)
   return (
     <>
       <main className="screen">
         <h1 className="title">What the AI read</h1>
+        {error && <div className="error" role="alert">{error}</div>}
         <div className="banner info" role="status">
-          <b>Test version.</b> Writing the summary from this comes in the next update. Please compare
-          it with the papers and note anything it got wrong.
+          The photos have been read{onWrite ? '; only writing the summary is left' : ''}.
           {unsure > 0 && <> Yellow = the AI isn't sure ({unsure}).</>}
         </div>
 
@@ -82,7 +86,8 @@ export function ReadScreen({ pages, photos, onFillByHand, onBack }: Props) {
       </main>
       <div className="bottombar">
         <button className="btn" onClick={onBack}>Back to photos</button>
-        <button className="btn primary" onClick={onFillByHand}>Fill the form by hand</button>
+        {onWrite && <button className="btn primary" onClick={onWrite}>Try writing again</button>}
+        <button className={onWrite ? 'btn' : 'btn primary'} onClick={onFillByHand}>Fill the form by hand</button>
       </div>
     </>
   )

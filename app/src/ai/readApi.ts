@@ -1,5 +1,6 @@
 // Calls the "read-documents" server function (supabase/functions/read-documents), which checks
-// the staff code and daily limit and asks the vision AI to read the photos.
+// the staff code and daily limit and asks the vision AI to read the photos. callFunction is
+// shared with writeApi.ts (writing the summary).
 
 /** Same shapes as supabase/functions/read-documents/read.ts. */
 export interface Finding {
@@ -63,6 +64,39 @@ export class AiError extends Error {
 
 const KNOWN = new Set<string>(Object.keys(MESSAGES))
 
+/**
+ * Sends `body` to a server function and returns its answer, or throws an AiError with a friendly
+ * message. A Cancel (AbortError) is passed through unchanged.
+ */
+export async function callFunction(
+  supabaseUrl: string,
+  publicKey: string,
+  fetchImpl: typeof fetch,
+  name: string,
+  body: unknown,
+  signal?: AbortSignal,
+): Promise<Record<string, unknown>> {
+  let res: Response
+  try {
+    res = await fetchImpl(`${supabaseUrl}/functions/v1/${name}`, {
+      method: 'POST',
+      headers: { apikey: publicKey, Authorization: `Bearer ${publicKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+      signal,
+    })
+  } catch (e) {
+    const errName = (e as Error)?.name
+    if (errName === 'AbortError') throw e // cancelled by the nurse
+    if (errName === 'TimeoutError') throw new AiError('ai_slow')
+    throw new AiError('offline')
+  }
+  if (res.status === 404) throw new AiError('ai_not_set_up') // function not deployed yet
+  const data = await res.json().catch(() => null) as Record<string, unknown> | null
+  if (typeof data?.error === 'string') throw new AiError(KNOWN.has(data.error) ? data.error as AiErrorCode : 'ai_failed')
+  if (!res.ok || !data) throw new AiError('ai_failed')
+  return data
+}
+
 export interface Reader {
   readPhotos(code: string, photos: PhotoToRead[], signal?: AbortSignal): Promise<Page[]>
 }
@@ -70,29 +104,13 @@ export interface Reader {
 export function makeReader(supabaseUrl: string, publicKey: string, fetchImpl: typeof fetch = (...a) => fetch(...a)): Reader {
   return {
     async readPhotos(code, photos, signal) {
-      let res: Response
-      try {
-        res = await fetchImpl(`${supabaseUrl}/functions/v1/read-documents`, {
-          method: 'POST',
-          headers: { apikey: publicKey, Authorization: `Bearer ${publicKey}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, photos }),
-          signal,
-        })
-      } catch (e) {
-        const name = (e as Error)?.name
-        if (name === 'AbortError') throw e // cancelled by the nurse
-        if (name === 'TimeoutError') throw new AiError('ai_slow')
-        throw new AiError('offline')
-      }
-      if (res.status === 404) throw new AiError('ai_not_set_up') // function not deployed yet
-      const data = await res.json().catch(() => null) as { error?: string; pages?: Page[] } | null
-      if (data?.error) throw new AiError(KNOWN.has(data.error) ? data.error as AiErrorCode : 'ai_failed')
-      if (!res.ok || !Array.isArray(data?.pages)) throw new AiError('ai_failed')
-      return data.pages
+      const data = await callFunction(supabaseUrl, publicKey, fetchImpl, 'read-documents', { code, photos }, signal)
+      if (!Array.isArray(data.pages)) throw new AiError('ai_failed')
+      return data.pages as Page[]
     },
   }
 }
 
-const url = import.meta.env.VITE_SUPABASE_URL
-const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+export const url = import.meta.env.VITE_SUPABASE_URL
+export const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 export const reader: Reader | null = url && key ? makeReader(url, key) : null
