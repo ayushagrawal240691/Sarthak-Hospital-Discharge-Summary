@@ -38,16 +38,20 @@ Each step is small, tested, and made live before the next one starts.
 - Test with made-up photos of sample papers; you test with real papers on your phone.
 - Done: chose **Cloudflare Workers AI + Qwen 3.8 27B** (Groq first, but its sign-in didn't work; reasons in `docs/AI_SETUP.md`); `read-documents` with
   tests (`deno test supabase/functions/`); the app reads one photo per request, 3 at once, and shows
-  **What the AI read** (test screen) until step 6 writes the summary from it.
+  **What the AI read** (now only when writing fails, see step 6).
 - Small model test: waits for your real-paper tests. If Qwen 3.8 27B reads well, try the cheaper
   Llama 4 Scout (`@cf/meta/llama-4-scout-17b-16e-instruct`) on the same papers through
   `AI_VISION_MODEL`: about 3 times as many photos fit in the free daily allowance.
 
-## 6. AI step 2: writing the summary
+## 6. AI step 2: writing the summary ← built
 - `write-summary` server function, reusing the same shared code and limit.
 - The prompt: never invent medicines, doses or results; mark anything unclear; prefer the latest
   date when papers disagree; use the hospital's section order.
 - Server-side tidying (cap lengths, drop unknown values, sort investigations by date), with tests.
+- Done: `write-summary` (same model, text only; the template's sections are sent with each
+  request, so the real template needs no server change); **Go ahead** now reads, writes and opens
+  the draft. If writing fails, **What the AI read** shows the reason with **Try writing again**.
+- Next: your tests with real papers. Tell me what it gets wrong (without patient names).
 
 ## 7. Real template
 - When your cousin sends the hospital's real discharge summary format, replace

@@ -3,7 +3,8 @@ import { readAllPhotos } from './ai/readAll'
 import { AiError, reader as defaultReader, type Page, type Reader } from './ai/readApi'
 import { loadRead, saveRead } from './ai/readStore'
 import { runSampleAi } from './ai/sampleAi'
-import { planSteps } from './ai/steps'
+import { planSteps, WRITING_STEP } from './ai/steps'
+import { hasFindings, writeDraft, writer as defaultWriter, type Writer } from './ai/writeApi'
 import { api as defaultApi, type Api, type SavedSummary, type StaffInfo } from './cloud/api'
 import { loadStaff, saveStaff, type StaffSession } from './cloud/staffStore'
 import { useAutoSave } from './cloud/useAutoSave'
@@ -33,9 +34,14 @@ interface Props {
   cloud?: Api | null
   /** The AI photo reader (server function); null keeps sample mode. Tests pass a fake. */
   reader?: Reader | null
+  /** The AI summary writer (server function); null keeps sample mode. Tests pass a fake. */
+  writer?: Writer | null
 }
 
-export default function App({ cloud = defaultApi, reader = defaultReader }: Props) {
+const NOTHING_READ = "The AI couldn't find anything to use on these photos. Please retake them flat and in good light, or fill the form by hand."
+const CODE_GONE = 'Your staff code no longer works. Please enter your code again, or ask the doctor in charge.'
+
+export default function App({ cloud = defaultApi, reader = defaultReader, writer = defaultWriter }: Props) {
   const [staff, setStaff] = useState<StaffSession | null>(() => (cloud ? loadStaff() : null))
   const [codeNotice, setCodeNotice] = useState('')
   const [draft, setDraft] = useState<Draft | null>(() => loadDraft(template))
@@ -45,6 +51,9 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [step, setStep] = useState(0)
+  const [workSteps, setWorkSteps] = useState<string[]>([])
+  /** Why writing the summary didn't work, shown on the "What the AI read" screen. */
+  const [readError, setReadError] = useState('')
   const abortRef = useRef<AbortController | null>(null)
 
   const signOut = useCallback((notice = '') => {
@@ -58,7 +67,7 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
     code: staff?.code ?? null,
     draft,
     onSaved: (localKey, id) => setDraft((prev) => (prev && prev.localKey === localKey && !prev.id ? { ...prev, id } : prev)),
-    onCodeRejected: () => signOut('Your staff code no longer works. Please enter your code again, or ask the doctor in charge.'),
+    onCodeRejected: () => signOut(CODE_GONE),
   })
 
   // Keep the draft in this tab's storage, so a reload doesn't lose it.
@@ -131,21 +140,57 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
     setPhotos((prev) => prev.filter((p) => p.id !== id))
   }
 
-  // The real AI is used when the app is connected (reader + staff code); otherwise sample mode.
-  const useAi = !!(reader && cloud && staff)
+  // The real AI is used when the app is connected (reader, writer and a staff code); otherwise
+  // sample mode.
+  const useAi = !!(reader && writer && cloud && staff)
 
-  const goAhead = async () => {
+  /** After an AI problem: go to `screen`, and show the message there (or sign out). */
+  const showAiError = (e: unknown, screen: 'capture' | 'read') => {
+    setScreen(screen)
+    if ((e as Error)?.name === 'AbortError') return
+    if (e instanceof AiError && e.code === 'wrong_code') {
+      signOut(CODE_GONE)
+      return
+    }
+    const message = e instanceof AiError ? e.message : 'Something went wrong. Please try again, or fill the form by hand.'
+    if (screen === 'read') setReadError(message)
+    else setError(message)
+  }
+
+  /** Step 6: the AI writes the draft from what it read; then the draft opens. */
+  const writeFromPages = async (pages: Page[], signal: AbortSignal) => {
+    const summary = await writeDraft(writer!, staff!.code, template, pages, signal)
+    setDraft(makeDraft(summary, 'ai'))
+    setScreen('draft')
+  }
+
+  const startWork = (steps: string[]) => {
     const controller = new AbortController()
     abortRef.current = controller
+    setWorkSteps(steps)
     setStep(0)
     setError('')
+    setReadError('')
     setScreen('working')
+    return controller
+  }
+
+  const goAhead = async () => {
+    const steps = planSteps(photos.length)
+    const controller = startWork(steps)
+    let read = false
     try {
       if (useAi && reader && staff) {
-        // Step 5: read the photos. Writing the summary from them is step 6.
         const pages = await readAllPhotos(reader, staff.code, photos, setStep, controller.signal)
         setReadPages(pages)
-        setScreen('read')
+        read = true
+        if (!hasFindings(pages)) {
+          setReadError(NOTHING_READ)
+          setScreen('read')
+          return
+        }
+        setStep(steps.length - 1)
+        await writeFromPages(pages, controller.signal)
         return
       }
       // SAMPLE MODE: no database/AI connection (e.g. on a computer without settings).
@@ -153,13 +198,20 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
       setDraft(makeDraft(summary, 'sample'))
       setScreen('draft')
     } catch (e) {
-      setScreen('capture')
-      if ((e as Error).name === 'AbortError') return
-      if (e instanceof AiError && e.code === 'wrong_code') {
-        signOut('Your staff code no longer works. Please enter your code again, or ask the doctor in charge.')
-        return
-      }
-      setError(e instanceof AiError ? e.message : 'Something went wrong. Please try again, or fill the form by hand.')
+      // Once the photos are read, keep that: a retry only needs the (cheaper) writing step.
+      showAiError(e, read ? 'read' : 'capture')
+    } finally {
+      abortRef.current = null
+    }
+  }
+
+  const writeAgain = async () => {
+    if (!readPages) return
+    const controller = startWork([WRITING_STEP])
+    try {
+      await writeFromPages(readPages, controller.signal)
+    } catch (e) {
+      showAiError(e, 'read')
     } finally {
       abortRef.current = null
     }
@@ -189,6 +241,7 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
     setDraft(null)
     setReadPages(null)
     setError('')
+    setReadError('')
     setScreen('capture')
   }
 
@@ -243,13 +296,15 @@ export default function App({ cloud = defaultApi, reader = defaultReader }: Prop
       )}
 
       {screen === 'working' && (
-        <WorkingScreen steps={planSteps(photos.length, !useAi)} current={step} onCancel={() => abortRef.current?.abort()} />
+        <WorkingScreen steps={workSteps} current={step} onCancel={() => abortRef.current?.abort()} />
       )}
 
       {screen === 'read' && readPages && (
         <ReadScreen
           pages={readPages}
           photos={photos}
+          error={readError}
+          onWrite={useAi && hasFindings(readPages) ? writeAgain : undefined}
           onFillByHand={fillByHand}
           onBack={() => setScreen('capture')}
         />

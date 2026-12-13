@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { WRITING_STEP } from '../ai/steps'
 
 interface Props {
   steps: string[]
@@ -15,7 +16,7 @@ export function WorkingScreen({ steps, current, onCancel }: Props) {
     return () => clearInterval(timer)
   }, [])
 
-  const writing = steps[current] === 'Writing the summary'
+  const writing = steps[current] === WRITING_STEP
   return (
     <main className="screen">
       <div className="wait">

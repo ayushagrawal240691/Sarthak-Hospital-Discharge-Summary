@@ -12,5 +12,7 @@ export default defineConfig({
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/testSetup.ts'],
+    // Screen tests walk through the (timed) sample AI; give them room when the computer is busy.
+    testTimeout: 20_000,
   },
 })

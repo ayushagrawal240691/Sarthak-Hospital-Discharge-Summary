@@ -101,12 +101,18 @@ work is split up:
    history, examination, investigation, procedure, hospital_medicine, discharge_medicine, vital,
    advice or note; `unsure` says why the AI isn't sure ('' when sure).
    Kept in the browser tab (`sessionStorage`) so a reload doesn't read the photos again.
-2. **Write** (`write-summary` function, text model). The app sends all the "read" results together
-   (text only, no photos). The AI fills the template below and marks anything it isn't sure of.
+2. **Write** (`write-summary` function; built in step 6). The app sends all the "read" results
+   together (text only, no photos), the template's sections and the staff code. The function
+   checks the code and today's summary limit, builds the exact answer shape from the template, asks
+   the AI, and tidies the answer (only the template's sections, text capped, photo numbers only of
+   photos that were read, tables with a date column sorted oldest first). The app tidies it once
+   more and opens the draft. If writing fails, what was read is kept, so **Try writing again**
+   doesn't read the photos again.
 
 The service (Cloudflare Workers AI) and model (`@cf/qwen/qwen3.8-27b`) are set in the code. The
-Supabase secrets `AI_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` connect it; `AI_VISION_MODEL` and
-`AI_BASE_URL` can change the model or service without new code (see `docs/AI_SETUP.md`).
+Supabase secrets `AI_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` connect it; `AI_VISION_MODEL`,
+`AI_WRITING_MODEL` and `AI_BASE_URL` can change the models or service without new code (see
+`docs/AI_SETUP.md`).
 
 ## The summary's shape (follows the template)
 

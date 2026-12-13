@@ -19,8 +19,8 @@ sign-in page didn't work for us.)
 
 **Things to know:**
 - **How far the free allowance goes (my estimate, not Cloudflare's):** about 300 Neurons per
-  photo, so roughly **30 photos a day, about 3 patients**. Writing the summary (step 6) will use
-  some too. Two ways to go further:
+  photo, plus about 600 to write each summary: roughly **2 to 3 patients a day** with 10–12
+  photos each. Two ways to go further:
   - a cheaper model: set `AI_VISION_MODEL` to `@cf/meta/llama-4-scout-17b-16e-instruct`
     (about 3 times as many photos), if it reads the papers just as well;
   - Cloudflare's paid Workers plan (US$5 a month, then about ₹3–4 per patient beyond the free part).
@@ -67,7 +67,9 @@ Optional secrets (leave them out to use the defaults):
 | Name | Default | What it does |
 |---|---|---|
 | `DAILY_PHOTO_LIMIT` | `400` | Most photos the whole hospital can send to the AI per day (India time). |
-| `AI_VISION_MODEL` | `@cf/qwen/qwen3.8-27b` | Another model, e.g. `@cf/meta/llama-4-scout-17b-16e-instruct`. |
+| `DAILY_SUMMARY_LIMIT` | `40` | Most summaries the whole hospital can have the AI write per day. |
+| `AI_VISION_MODEL` | `@cf/qwen/qwen3.8-27b` | The model that reads the photos, e.g. `@cf/meta/llama-4-scout-17b-16e-instruct`. |
+| `AI_WRITING_MODEL` | `@cf/qwen/qwen3.8-27b` | The model that writes the summary from what was read (text only). |
 | `AI_BASE_URL` | Cloudflare's address for your account | A different AI service with the same kind of address. |
 
 ## 4. Let GitHub put the server code into Supabase (once)
@@ -82,10 +84,15 @@ skip this. When step 5 is merged into `main`, GitHub sends `read-documents` to S
 1. Open the app on your phone, enter your staff code.
 2. Photograph 1–3 pages (made-up or real papers are both fine: real ones stay only on the phone,
    Cloudflare and the screen). **Go ahead.**
-3. **What you should see:** "Reading photos 1–3", then **What the AI read**: each photo's type,
-   date and what's on it, with anything unclear in yellow.
+3. **What you should see:** "Reading photos 1–3", then "Writing the summary", then the
+   **Draft discharge summary**: anything the AI isn't sure of in yellow, empty required boxes in
+   red, and under each section which photos it came from.
 4. Compare it with the papers. Tell me what it got wrong (in words, without patient names), so we
-   can improve the instructions before step 6.
+   can improve the AI's instructions.
+
+If the photos were read but the summary couldn't be written, the app shows **What the AI read**
+with the reason. Tap **Try writing again** (the photos aren't read again), or **Fill the form by
+hand**.
 
 If it shows a message instead:
 
@@ -95,7 +102,8 @@ If it shows a message instead:
 | "isn't accepting the app's key" | The token in step 3 is wrong or was deleted in Cloudflare: make a new one and save it again. |
 | "Today's free AI allowance is used up" | Cloudflare's 10,000 free Neurons are gone for today. They come back at 5:30 am. |
 | "The AI service is busy" | Too many requests at once. Wait a minute. |
-| "Today's AI limit for the hospital is used up" | Our own `DAILY_PHOTO_LIMIT`. Raise it if needed. |
+| "Today's AI limit for the hospital is used up" | Our own `DAILY_PHOTO_LIMIT` or `DAILY_SUMMARY_LIMIT`. Raise it if needed. |
+| "couldn't find anything to use on these photos" | Every photo was blank or unreadable. Retake them flat, in good light. |
 | "couldn't read the photos this time" | Look at the Logs (below) and tell me the error line (it has no patient details). |
 
 ## Check how much is used
@@ -105,5 +113,6 @@ after a test day (it isn't secret) and I'll tune `DAILY_PHOTO_LIMIT` to match.
 
 ## Seeing what happened
 
-Supabase → **Edge Functions** → **read-documents** → **Logs**. Each AI call logs the model, the
-time taken and the token counts, but never the photos or what was read.
+Supabase → **Edge Functions** → **read-documents** (reading) or **write-summary** (writing) →
+**Logs**. Each AI call logs the model, the time taken and the token counts, but never the photos,
+what was read or the summary.
