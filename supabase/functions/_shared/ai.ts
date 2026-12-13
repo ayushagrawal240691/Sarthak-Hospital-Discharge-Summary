@@ -86,7 +86,9 @@ export async function askAi(settings: AiSettings, input: AskInput, fetchImpl: ty
       })
     } catch (e) {
       const name = (e as Error)?.name
-      return { ok: false, error: name === 'TimeoutError' || name === 'AbortError' ? 'ai_slow' : 'ai_failed' }
+      const slow = name === 'TimeoutError' || name === 'AbortError'
+      console.error(JSON.stringify({ where: 'ai', model: settings.model, try: i + 1, ms: Date.now() - started, note: slow ? 'gave up waiting' : `could not reach the AI (${name})` }))
+      return { ok: false, error: slow ? 'ai_slow' : 'ai_failed' }
     }
 
     if (res.status === 400 && i === 0) {

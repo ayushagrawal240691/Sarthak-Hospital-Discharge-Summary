@@ -37,7 +37,7 @@ Each step is small, tested, and made live before the next one starts.
   checks, daily limit), then the vision model, then friendly error messages.
 - Test with made-up photos of sample papers; you test with real papers on your phone.
 - Done: chose **Cloudflare Workers AI + Qwen 3.8 27B** (Groq first, but its sign-in didn't work; reasons in `docs/AI_SETUP.md`); `read-documents` with
-  tests (`deno test supabase/functions/`); the app reads 3 photos at a time and shows
+  tests (`deno test supabase/functions/`); the app reads one photo per request, 3 at once, and shows
   **What the AI read** (test screen) until step 6 writes the summary from it.
 - Small model test: waits for your real-paper tests. If Qwen 3.8 27B reads well, try the cheaper
   Llama 4 Scout (`@cf/meta/llama-4-scout-17b-16e-instruct`) on the same papers through

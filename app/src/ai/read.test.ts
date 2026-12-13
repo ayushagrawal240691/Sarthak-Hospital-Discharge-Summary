@@ -52,25 +52,43 @@ describe('reading all photos in batches', () => {
   const photos = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `p${i}`, blob: new Blob([String(i)]) }) as unknown as Photo)
   const toDataUrl = async (b: Blob) => `data:image/jpeg;base64,${btoa(await b.text())}`
 
-  it('sends 3 at a time, numbered 1…n, one batch after another', async () => {
+  it('sends one photo per request, 3 at once, numbered 1…n, group after group', async () => {
     const seen: number[][] = []
+    let inFlight = 0
+    const mostAtOnce: number[] = []
     const reader: Reader = {
       readPhotos: async (_c, items) => {
         seen.push(items.map((i) => i.n))
+        inFlight++
+        mostAtOnce.push(inFlight)
+        // Finish in reverse order: the pages must still come back in photo order.
+        await new Promise((r) => setTimeout(r, 10 - items[0].n))
+        inFlight--
         return items.map((i) => page(i.n))
       },
     }
     const steps: number[] = []
     const pages = await readAllPhotos(reader, 'X', photos(7), (i) => steps.push(i), new AbortController().signal, toDataUrl)
-    expect(seen).toEqual([[1, 2, 3], [4, 5, 6], [7]])
+    expect(seen).toEqual([[1], [2], [3], [4], [5], [6], [7]])
+    expect(Math.max(...mostAtOnce)).toBe(3)
     expect(steps).toEqual([0, 1, 2])
     expect(pages.map((p) => p.photo)).toEqual([1, 2, 3, 4, 5, 6, 7])
   })
 
-  it('stops at the first error', async () => {
-    const reader: Reader = { readPhotos: vi.fn(async () => { throw new AiError('ai_busy') }) }
+  it('stops at the first error, and stops the other photos in that group', async () => {
+    const stopped: number[] = []
+    const reader: Reader = {
+      readPhotos: vi.fn((_c: string, items: { n: number }[], signal?: AbortSignal) => {
+        if (items[0].n === 2) return Promise.reject(new AiError('ai_busy'))
+        return new Promise<never>((_r, reject) => signal?.addEventListener('abort', () => {
+          stopped.push(items[0].n)
+          reject(new DOMException('x', 'AbortError'))
+        }))
+      }),
+    }
     await expect(readAllPhotos(reader, 'X', photos(5), () => {}, new AbortController().signal, toDataUrl)).rejects.toMatchObject({ code: 'ai_busy' })
-    expect(reader.readPhotos).toHaveBeenCalledTimes(1)
+    expect(reader.readPhotos).toHaveBeenCalledTimes(3)
+    expect(stopped.sort()).toEqual([1, 3])
   })
 
   it('Cancel stops it', async () => {
@@ -82,7 +100,7 @@ describe('reading all photos in batches', () => {
     await expect(run).rejects.toMatchObject({ name: 'AbortError' })
   })
 
-  it('gives up on a batch that takes too long', async () => {
+  it('gives up on a photo that takes too long', async () => {
     vi.useFakeTimers()
     const reader: Reader = {
       readPhotos: (_c, _i, signal) => new Promise((_r, reject) => signal?.addEventListener('abort', () => reject(new DOMException('x', 'AbortError')))),

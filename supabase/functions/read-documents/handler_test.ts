@@ -106,7 +106,7 @@ Deno.test('reads the photos and returns tidy pages', async () => {
   assertEquals(ai.body.model, DEFAULT_MODEL)
   assertEquals((ai.body.response_format as { type: string }).type, 'json_schema')
   assertEquals(ai.body.temperature, 0)
-  assertEquals(ai.body.max_completion_tokens, 6000)
+  assertEquals(ai.body.max_completion_tokens, 3000) // one photo
   assertEquals(ai.body.reasoning_effort, 'low')
 })
 
@@ -124,7 +124,7 @@ Deno.test('if the strict format is refused, tries once more in plain JSON mode',
   assertEquals((net.seen[2].body.response_format as { type: string }).type, 'json_object')
   assert(!('reasoning_effort' in net.seen[2].body))
   assert(!('max_completion_tokens' in net.seen[2].body))
-  assertEquals(net.seen[2].body.max_tokens, 6000)
+  assertEquals(net.seen[2].body.max_tokens, 3000)
 })
 
 Deno.test('turns AI service problems into clear answers', async () => {

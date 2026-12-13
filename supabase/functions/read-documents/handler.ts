@@ -66,8 +66,10 @@ export async function handleRead(req: Request, env: Env, fetchImpl: typeof fetch
     messages: buildMessages(input.photos),
     schema: PAGES_SCHEMA,
     schemaName: 'pages',
-    maxTokens: 6000,
-    timeoutMs: 75_000,
+    // The app sends one photo per request; up to 3 are still accepted.
+    maxTokens: 3000 * input.photos.length,
+    // Supabase stops a function after 150 s; the app waits 125 s.
+    timeoutMs: 115_000,
   }, fetchImpl)
   if (!answer.ok) return fail(answer.error, origin)
 

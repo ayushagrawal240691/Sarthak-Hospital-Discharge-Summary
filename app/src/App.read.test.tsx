@@ -34,9 +34,9 @@ describe('AI reading (step 5)', () => {
     await goAhead(user, 4)
 
     expect(await screen.findByRole('heading', { name: 'What the AI read' })).toBeInTheDocument()
-    expect(reader.readPhotos).toHaveBeenCalledTimes(2) // 3 + 1
+    expect(reader.readPhotos).toHaveBeenCalledTimes(4) // one request per photo
     expect(reader.readPhotos.mock.calls[0][0]).toBe('NURSE42')
-    expect(reader.readPhotos.mock.calls[0][1].map((p) => p.n)).toEqual([1, 2, 3])
+    expect(reader.readPhotos.mock.calls.map((c) => c[1].map((p) => p.n))).toEqual([[1], [2], [3], [4]])
     expect(reader.readPhotos.mock.calls[0][1][0].image).toMatch(/^data:image\/jpeg;base64,/)
 
     const first = screen.getByRole('region', { name: /photo 1: prescription/i })
@@ -47,7 +47,7 @@ describe('AI reading (step 5)', () => {
     unmount()
     render(<App cloud={fake.api} reader={reader} />) // reload: still there, no new AI use
     expect(screen.getByRole('heading', { name: 'What the AI read' })).toBeInTheDocument()
-    expect(reader.readPhotos).toHaveBeenCalledTimes(2)
+    expect(reader.readPhotos).toHaveBeenCalledTimes(4)
 
     await user.click(screen.getByRole('button', { name: /fill the form by hand/i }))
     expect(screen.getByRole('heading', { name: 'Discharge summary' })).toBeInTheDocument()

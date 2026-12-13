@@ -93,7 +93,7 @@ Free AI services limit how many photos fit in one request and how long a request
 work is split up:
 
 1. **Read** (`read-documents` function, vision model; built in step 5). The app sends the photos
-   3 at a time (small, quick requests) with the staff code. The function checks the code and today's photo
+   one per request, 3 requests at once (short answers finish in time), with the staff code. The function checks the code and today's photo
    limit (`claim_ai_use`), asks the AI, tidies the answer and returns, for each photo:
    `{ photo, kind, date, title, findings: [{ type, label, text, unsure }] }`.
    `kind` is prescription, case_sheet, lab_report, imaging_report, procedure_note,
