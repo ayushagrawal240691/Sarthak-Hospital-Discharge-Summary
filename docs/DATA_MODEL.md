@@ -92,15 +92,21 @@ Defaults: 40 summaries a day and 400 photos a day, changed with the secrets
 Free AI services limit how many photos fit in one request and how long a request may take, so the
 work is split up:
 
-1. **Read** (`read-documents` function, vision model). The app sends the photos in small batches
-   (about 4 per request). For each photo the AI returns what kind of paper it is, its date if
-   visible, and what it found (medicines, results, diagnoses, procedures, notes), each marked sure
-   or not sure.
+1. **Read** (`read-documents` function, vision model; built in step 5). The app sends the photos
+   3 at a time (small, quick requests) with the staff code. The function checks the code and today's photo
+   limit (`claim_ai_use`), asks the AI, tidies the answer and returns, for each photo:
+   `{ photo, kind, date, title, findings: [{ type, label, text, unsure }] }`.
+   `kind` is prescription, case_sheet, lab_report, imaging_report, procedure_note,
+   discharge_note, nursing_chart, other or unreadable; `type` is patient, diagnosis, complaint,
+   history, examination, investigation, procedure, hospital_medicine, discharge_medicine, vital,
+   advice or note; `unsure` says why the AI isn't sure ('' when sure).
+   Kept in the browser tab (`sessionStorage`) so a reload doesn't read the photos again.
 2. **Write** (`write-summary` function, text model). The app sends all the "read" results together
    (text only, no photos). The AI fills the template below and marks anything it isn't sure of.
 
-The model name and service address are fixed in the code. Changing service means changing the
-settings `AI_BASE_URL` and the model names, plus the secret `AI_API_KEY`.
+The service (Cloudflare Workers AI) and model (`@cf/qwen/qwen3.8-27b`) are set in the code. The
+Supabase secrets `AI_API_KEY` and `CLOUDFLARE_ACCOUNT_ID` connect it; `AI_VISION_MODEL` and
+`AI_BASE_URL` can change the model or service without new code (see `docs/AI_SETUP.md`).
 
 ## The summary's shape (follows the template)
 

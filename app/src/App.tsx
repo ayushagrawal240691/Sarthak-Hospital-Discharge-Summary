@@ -1,4 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { readAllPhotos } from './ai/readAll'
+import { AiError, reader as defaultReader, type Page, type Reader } from './ai/readApi'
+import { loadRead, saveRead } from './ai/readStore'
 import { runSampleAi } from './ai/sampleAi'
 import { planSteps } from './ai/steps'
 import { api as defaultApi, type Api, type SavedSummary, type StaffInfo } from './cloud/api'
@@ -10,6 +13,7 @@ import { CodeScreen } from './components/CodeScreen'
 import { DraftScreen } from './components/DraftScreen'
 import { HistoryScreen } from './components/HistoryScreen'
 import { PrintSummary } from './components/PrintSummary'
+import { ReadScreen } from './components/ReadScreen'
 import { StaffBar } from './components/StaffBar'
 import { WorkingScreen } from './components/WorkingScreen'
 import { shrinkPhoto } from './photo/shrink'
@@ -19,7 +23,7 @@ import { loadDraft, makeDraft, saveDraft } from './summary/draftStore'
 import { emptySummary, normalizeSummary } from './summary/summary'
 import type { Draft } from './summary/types'
 
-type Screen = 'capture' | 'working' | 'draft' | 'history'
+type Screen = 'capture' | 'working' | 'read' | 'draft' | 'history'
 
 let nextId = 0
 const newId = () => `p${Date.now()}-${nextId++}`
@@ -27,13 +31,16 @@ const newId = () => `p${Date.now()}-${nextId++}`
 interface Props {
   /** The database connection; null runs the app without codes or History. Tests pass a fake. */
   cloud?: Api | null
+  /** The AI photo reader (server function); null keeps sample mode. Tests pass a fake. */
+  reader?: Reader | null
 }
 
-export default function App({ cloud = defaultApi }: Props) {
+export default function App({ cloud = defaultApi, reader = defaultReader }: Props) {
   const [staff, setStaff] = useState<StaffSession | null>(() => (cloud ? loadStaff() : null))
   const [codeNotice, setCodeNotice] = useState('')
   const [draft, setDraft] = useState<Draft | null>(() => loadDraft(template))
-  const [screen, setScreen] = useState<Screen>(() => (draft ? 'draft' : 'capture'))
+  const [readPages, setReadPages] = useState<Page[] | null>(() => loadRead())
+  const [screen, setScreen] = useState<Screen>(() => (draft ? 'draft' : readPages ? 'read' : 'capture'))
   const [photos, setPhotos] = useState<Photo[]>([])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
@@ -58,6 +65,10 @@ export default function App({ cloud = defaultApi }: Props) {
   useEffect(() => {
     saveDraft(draft)
   }, [draft])
+
+  useEffect(() => {
+    saveRead(readPages)
+  }, [readPages])
 
   // Each screen starts at the top. (Block body on purpose: newer browsers return a Promise from
   // scrollTo, and an effect may only return a clean-up function.)
@@ -120,19 +131,35 @@ export default function App({ cloud = defaultApi }: Props) {
     setPhotos((prev) => prev.filter((p) => p.id !== id))
   }
 
+  // The real AI is used when the app is connected (reader + staff code); otherwise sample mode.
+  const useAi = !!(reader && cloud && staff)
+
   const goAhead = async () => {
     const controller = new AbortController()
     abortRef.current = controller
     setStep(0)
+    setError('')
     setScreen('working')
     try {
-      // SAMPLE MODE until the AI is connected (roadmap steps 5–6).
+      if (useAi && reader && staff) {
+        // Step 5: read the photos. Writing the summary from them is step 6.
+        const pages = await readAllPhotos(reader, staff.code, photos, setStep, controller.signal)
+        setReadPages(pages)
+        setScreen('read')
+        return
+      }
+      // SAMPLE MODE: no database/AI connection (e.g. on a computer without settings).
       const summary = await runSampleAi(photos.length, setStep, controller.signal)
       setDraft(makeDraft(summary, 'sample'))
       setScreen('draft')
     } catch (e) {
-      if ((e as Error).name !== 'AbortError') setError('Something went wrong. Please try again, or fill the form by hand.')
       setScreen('capture')
+      if ((e as Error).name === 'AbortError') return
+      if (e instanceof AiError && e.code === 'wrong_code') {
+        signOut('Your staff code no longer works. Please enter your code again, or ask the doctor in charge.')
+        return
+      }
+      setError(e instanceof AiError ? e.message : 'Something went wrong. Please try again, or fill the form by hand.')
     } finally {
       abortRef.current = null
     }
@@ -160,6 +187,7 @@ export default function App({ cloud = defaultApi }: Props) {
     photos.forEach((p) => URL.revokeObjectURL(p.url))
     setPhotos([])
     setDraft(null)
+    setReadPages(null)
     setError('')
     setScreen('capture')
   }
@@ -188,7 +216,7 @@ export default function App({ cloud = defaultApi }: Props) {
             void autosave.saveNow(draft)
             setScreen('history')
           } : undefined}
-          onBack={screen === 'history' ? () => setScreen(draft ? 'draft' : 'capture') : undefined}
+          onBack={screen === 'history' ? () => setScreen(draft ? 'draft' : readPages ? 'read' : 'capture') : undefined}
           onSwitch={() => {
             void autosave.saveNow(draft)
             signOut()
@@ -215,7 +243,16 @@ export default function App({ cloud = defaultApi }: Props) {
       )}
 
       {screen === 'working' && (
-        <WorkingScreen steps={planSteps(photos.length)} current={step} onCancel={() => abortRef.current?.abort()} />
+        <WorkingScreen steps={planSteps(photos.length, !useAi)} current={step} onCancel={() => abortRef.current?.abort()} />
+      )}
+
+      {screen === 'read' && readPages && (
+        <ReadScreen
+          pages={readPages}
+          photos={photos}
+          onFillByHand={fillByHand}
+          onBack={() => setScreen('capture')}
+        />
       )}
 
       {screen === 'history' && cloud && staff && (

@@ -15,13 +15,13 @@ export function WorkingScreen({ steps, current, onCancel }: Props) {
     return () => clearInterval(timer)
   }, [])
 
-  const writing = current >= steps.length - 1
+  const writing = steps[current] === 'Writing the summary'
   return (
     <main className="screen">
       <div className="wait">
         <div className="ring" aria-hidden="true"><span>{seconds}s</span></div>
         <h1 className="title" aria-live="polite">{writing ? 'Writing the summary…' : 'Reading the papers…'}</h1>
-        <p className="hint">Usually under a minute. Keep this screen open.</p>
+        <p className="hint">Usually under a minute. Keep this screen open and the phone awake.</p>
         <ul className="steps">
           {steps.map((s, i) => {
             const state = i < current ? 'done' : i === current ? 'now' : 'todo'

@@ -3,9 +3,10 @@ import { runSampleAi } from './sampleAi'
 import { planSteps } from './steps'
 
 describe('waiting-screen steps', () => {
-  it('reads photos in batches of 4, then writes', () => {
-    expect(planSteps(9)).toEqual(['Reading photos 1–4', 'Reading photos 5–8', 'Reading photo 9', 'Writing the summary'])
-    expect(planSteps(4)).toEqual(['Reading photos 1–4', 'Writing the summary'])
+  it('reads photos in batches of 3, then writes', () => {
+    expect(planSteps(7)).toEqual(['Reading photos 1–3', 'Reading photos 4–6', 'Reading photo 7', 'Writing the summary'])
+    expect(planSteps(3)).toEqual(['Reading photos 1–3', 'Writing the summary'])
+    expect(planSteps(5, false)).toEqual(['Reading photos 1–3', 'Reading photos 4–5'])
     expect(planSteps(1)).toEqual(['Reading photo 1', 'Writing the summary'])
   })
 })
